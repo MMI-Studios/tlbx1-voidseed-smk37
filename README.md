@@ -1,0 +1,66 @@
+# TLBX Void Seed for SMK-37 Pro
+
+A standalone, single-engine Void Seed instrument for the M-VAVE SMK-37 Pro.
+It owns its C runtime, simulator, build tools and required board sources. It does
+not load Animate, its presets or its wavetables.
+
+## Current instrument
+
+- Twelve continuously drifting sine/saw/square/triangle oscillators.
+- Chaos and entropy, swarm filtering, quarter-second stereo feedback/diffusion,
+  filter-before/after-drive, pan, width and slow opening/closing.
+- One evolving swarm with keyboard/MIDI pitch control, latched Hold and Open Void.
+- All fourteen sound controls in two knob banks; contextual faders.
+- Animate-style FX: distortion, chorus, delay/reverb sends, level, pan and glide.
+- Shared Home/PARA/FX/GLOBE navigation and Play/Shift/Hold LED meanings.
+- Per-parameter randomization masks and repeated Shift + ARP randomization.
+- One live-editable 128-step note sequence across eight pad pages.
+- Shared C synthesis and 240×240 display in the hardware-layout browser simulator.
+- Validated browser project export/import, including sound, steps, masks, effects and master.
+- Dedicated SMK-37_983 application, official-updater packages and local browser updater.
+
+The owner accepted the initial dry firmware on hardware. This effects/navigation
+update still needs hardware acceptance; host checks do not establish timing or
+physical output quality. Read [status and differences](docs/STATUS.md) before installation.
+In particular, the bounded ladder filter approximates the desktop Moog; this is
+not a claim of desktop sound parity. Void is one continuously evolving swarm,
+not multiple polyphonic Animate-style voices.
+
+## Start the simulator
+
+After compiling its WebAssembly module, run from this directory:
+
+```powershell
+python -m http.server 8796 --bind 127.0.0.1
+```
+
+Open <http://127.0.0.1:8796/web/> and click **Enable audio**. Shift + REPEAT toggles Hold;
+play a key to pitch the swarm. GLOBE → Engine → Open Void also opens the sound without a
+held key. See [controls](docs/CONTROLS.md).
+
+## Build
+
+This directory has its own Git repository. See [repository boundaries](docs/REPOSITORY.md)
+for local dependencies, ignored outputs and parent/submodule setup.
+
+Use Linux or WSL, Python 3, a native C compiler, Node.js and Zig 0.13.0. SMK builds
+also require the JieLi pi32v2 Linux toolchain. Tool binaries are external build
+prerequisites, not source dependencies on another firmware directory.
+
+```sh
+python3 tools/build.py test
+ZIG=/absolute/path/to/zig python3 tools/build.py wasm
+JIELI_TOOLCHAIN=/absolute/path/to/toolchain python3 tools/build.py smk
+node tools/package.mjs --stock '/absolute/path/to/SMK-37 Pro_016.fwsc'
+```
+
+The toolchain directory contains `pi32v2/` and `common/`. The build uses the
+existing Melodee toolchain driver; see [its build reference](vendor/melodee/BUILDING.md).
+The official stock input is user-supplied: [instructions](assets/stock/README.md).
+No build or packaging command accesses MIDI or flashes a device.
+
+Outputs in `build/smk/`: `void-candidate.bin` (raw, not an installer),
+`void-update.bin` (browser updater), `Void-SMK-37-Pro_983.fwsc` (stock Pro identity)
+and `Void-SMK-37_983.fwsc` (custom identity). See [installation](docs/INSTALL.md).
+
+GPL-3.0-only; see [LICENSE](LICENSE) and [attribution](LICENSING.md).
