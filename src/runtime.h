@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#ifndef VOID_RUNTIME_H
+#define VOID_RUNTIME_H
+#include "display.h"
+#include "engine.h"
+#include "effects.h"
+void af_init(void);
+void af_render_q15(int32_t *,unsigned);
+void af_render(unsigned);
+float *af_output(void);
+void af_button(unsigned,int,unsigned);
+void af_pad(unsigned,int);
+void af_key(unsigned,unsigned);
+void af_encoder(unsigned,int);
+void af_fader(unsigned,unsigned);
+void af_wheel(unsigned,int);
+void af_midi(unsigned,unsigned,unsigned);
+void af_release(void);
+void af_draw(void);
+unsigned af_pad_lights(unsigned);
+unsigned af_button_lights(void);
+void af_hardware_metrics(unsigned,unsigned);
+void af_hardware_profile(unsigned,unsigned,unsigned);
+void af_hardware_worker(unsigned,unsigned,unsigned);
+void af_hardware_overload(const uint32_t[8]);
+unsigned af_voice_count(void);
+unsigned af_control_get(unsigned);
+const int16_t *af_visual_data(void);
+const uint16_t *af_visual_bins(void);
+float vf_get(unsigned);
+int vf_set(unsigned,float);
+unsigned vf_step(unsigned);
+int vf_set_step(unsigned,unsigned);
+unsigned vf_setting(unsigned);
+int vf_set_setting(unsigned,unsigned);
+#endif
