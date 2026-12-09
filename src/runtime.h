@@ -15,6 +15,8 @@ void af_encoder(unsigned,int);
 void af_fader(unsigned,unsigned);
 void af_wheel(unsigned,int);
 void af_midi(unsigned,unsigned,unsigned);
+unsigned af_midi_channel(void); /* 0-15: USB MIDI send channel */
+int af_octave(void);
 void af_release(void);
 void af_draw(void);
 unsigned af_pad_lights(unsigned);

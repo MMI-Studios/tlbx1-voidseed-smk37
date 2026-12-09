@@ -31,9 +31,27 @@ static void pitch(unsigned note){float f=ve_note(note);ve_set(&engine,VE_FREQ,f<
 void af_init(void){ve_init(&engine);vf_fx_init();for(unsigned s=0;s<2;s++)for(unsigned k=0;k<128;k++)keys[s][k]=0;for(unsigned i=0;i<128;i++)steps[i]=0;
  view=V_HOME;return_view=V_HOME;buttons=pads=global_page=0;master=127;edit_pad=16;bank=page=shift=hold=sustain=open=playing=selected=position=elapsed=seq_gate=0;tempo=120;mask=(1u<<VE_COUNT)-1;mask&=~((1u<<VE_LEVEL)|(1u<<VE_FREQ));rng=0x56eed;octave=0;preset=loaded=visual=shift_used=dirty=0;step_frames=VE_RATE*60/tempo/4;af_visual_reset();}
 void af_release(void){for(unsigned s=0;s<2;s++)for(unsigned k=0;k<128;k++)keys[s][k]=0;hold=open=sustain=seq_gate=playing=0;gate();}
+/* USB MIDI device settings (Global MIDI page; not saved, defaults at power-on):
+ * send CHANNEL 1-16, MIDI CLOCK (0 internal; 1 MIDI in: one sixteenth step per 6
+ * incoming clock ticks, TEMPO measured per beat) and TRANSPORT (MIDI Start /
+ * Continue / Stop drive the sequencer). Same behaviour as Animate. */
+static unsigned midi_channel,midi_clock,midi_transport,clock_wait,clock_acc,clock_ticks;static uint32_t clock_now,clock_beat_at;
+unsigned af_midi_channel(void){return midi_channel;}
+int af_octave(void){return octave;}
+static void seq_run(unsigned on,unsigned from_top){seq_gate=0;elapsed=0;if(on){playing=1;if(from_top)position=0;clock_wait=midi_clock;clock_acc=0;}else playing=0;gate();}
+static void realtime(unsigned st){
+ if(st==0xF8u){if(!midi_clock)return;
+  if(!clock_ticks)clock_beat_at=clock_now;
+  if(++clock_ticks>24u){uint32_t span=clock_now-clock_beat_at;if(span){unsigned bpm=(VE_RATE*60u+span/2u)/span;if(bpm>=30u&&bpm<=300u&&bpm!=tempo){tempo=bpm;step_frames=VE_RATE*60/tempo/4;}}clock_ticks=1;clock_beat_at=clock_now;}
+  if(!playing)return;
+  if(clock_wait){clock_wait=0;clock_acc=0;elapsed=0;return;}
+  if((clock_acc+=4u)>=24u){clock_acc-=24u;elapsed=0;position=(position+1)%128;}
+  return;}
+ if(!midi_transport)return;
+ if(st==0xFAu)seq_run(1,1);else if(st==0xFBu){if(!playing)seq_run(1,0);}else if(st==0xFCu&&playing)seq_run(0,0);}
 static void key(unsigned source,unsigned note,unsigned velocity){if(note>=128)return;keys[source][note]=(uint8_t)velocity;if(velocity){int n=(int)note+octave*12;pitch(n<0?0:n>127?127:(unsigned)n);}gate();}
 void af_key(unsigned n,unsigned v){key(0,n,v);}
-void af_midi(unsigned status,unsigned n,unsigned v){switch(status&240){case 0x90:key(1,n,v);break;case 0x80:key(1,n,0);break;case 0xb0:if(n==64){sustain=v>=64;gate();}else if(n==120||n==123)af_release();break;}}
+void af_midi(unsigned status,unsigned n,unsigned v){if(status>=0xF8u){realtime(status);return;}switch(status&240){case 0x90:key(1,n,v);break;case 0x80:key(1,n,0);break;case 0xb0:if(n==64){sustain=v>=64;gate();}else if(n==120||n==123)af_release();break;}}
 static void randomize(void){for(unsigned p=0;p<VE_COUNT;p++)if(mask&(1u<<p)){rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;float t=(rng&65535)/65535.f;ve_set(&engine,p,ve_min[p]+t*(ve_max[p]-ve_min[p]));}dirty=1;}
 /* Loading replaces the sound and FX; the swarm glides to the new values.
  * Presets with a sequence also replace the lane and set the tempo. Gates,
@@ -53,7 +71,7 @@ void af_button(unsigned b,int down,unsigned ms){(void)ms;if(b>=AC_BUTTON_COUNT)r
  else if(b==AC_REPEAT&&shift){hold=!hold;gate();}else if(b==AC_ARP&&shift)randomize();
  else if(b==AC_PLAY){playing=!playing;elapsed=0;position=0;seq_gate=0;gate();}
  else if(b==AC_OCT_DOWN&&octave>-3)--octave;else if(b==AC_OCT_UP&&octave<3)++octave;
- else if(b==AC_LEFT||b==AC_RIGHT){int d=b==AC_RIGHT?1:-1;if(view==V_SEQUENCE)page=(page+8+d)%8;else if(view==V_SOUND||view==V_MASK)bank^=1;else if(view==V_GLOBAL)global_page=(global_page+4+d)%4;else if(view==AC_VIEW_VIS)visual=(visual+3+d)%3;}
+ else if(b==AC_LEFT||b==AC_RIGHT){int d=b==AC_RIGHT?1:-1;if(view==V_SEQUENCE)page=(page+8+d)%8;else if(view==V_SOUND||view==V_MASK)bank^=1;else if(view==V_GLOBAL)global_page=(global_page+6+d)%6;else if(view==AC_VIEW_VIS)visual=(visual+3+d)%3;}
  if(view!=old_view)edit_pad=16;
 }
 void af_pad(unsigned p,int down){if(p>=16)return;unsigned bit=1u<<p,old=pads&bit;if(down)pads|=bit;else{pads&=~bit;if(edit_pad==p)edit_pad=16;}if(!down||old)return;
@@ -70,13 +88,13 @@ void af_encoder(unsigned k,int d){if(k>=8)return;if(shift)shift_used=1;if(d&&(vi
  else if(view==V_MIXER&&k<2){unsigned p=k?VE_PAN:VE_LEVEL;float v=engine.param[p]+d*.01f;ve_set(&engine,p,v<0?0:v>1?1:v);}
  else if(view==V_MOD&&k<4){unsigned p=mod_params[k];float v=engine.param[p]+d*.01f;ve_set(&engine,p,v<0?0:v>1?1:v);}
  else if(view==V_SEQUENCE&&k==0&&edit_pad<16&&(pads&(1u<<edit_pad))){int n=(steps[selected]?steps[selected]:49)+d;if(n<1)n=1;if(n>128)n=128;steps[selected]=(uint8_t)n;}
- else if(view==V_GLOBAL){if(global_page==0&&k==0){int m=(int)master+d;master=m<0?0:m>127?127:m;}else if(global_page==1&&k==0){int t=(int)tempo+d;tempo=t<30?30:t>300?300:t;step_frames=VE_RATE*60/tempo/4;}else if(global_page==2&&k==0){hold=d>0;gate();}else if(global_page==2&&k==4){open=d>0;gate();}}
+ else if(view==V_GLOBAL){if(global_page==0&&k==0){int m=(int)master+d;master=m<0?0:m>127?127:m;}else if(global_page==1&&k==0){int t=(int)tempo+d;tempo=t<30?30:t>300?300:t;step_frames=VE_RATE*60/tempo/4;}else if(global_page==2&&k==0){hold=d>0;gate();}else if(global_page==2&&k==4){open=d>0;gate();}else if(global_page==3){if(k==0){int c=(int)midi_channel+d;midi_channel=c<0?0:c>15?15:(unsigned)c;}else if(k==1&&d){midi_clock=d>0;clock_wait=clock_acc=clock_ticks=0;}else if(k==2&&d)midi_transport=d>0;}}
 }
 void af_fader(unsigned f,unsigned v){if(shift)shift_used=1;if((view==V_SOUND&&f<4)||(view==V_MIXER&&f==0))dirty=1;static const unsigned p[4]={VE_LEVEL,VE_CUTOFF,VE_RESONANCE,VE_DRIVE};if(view==V_SOUND&&f<4)ve_set(&engine,p[f],(v>127?127:v)/127.f);else if(view==V_MIXER&&f==0)ve_set(&engine,VE_LEVEL,(v>127?127:v)/127.f);}
 void af_wheel(unsigned wheel,int value){/* Direct chaos/entropy map, shown in controls. */if(wheel<2){float v=wheel?value/127.f:(value+8192)/16383.f;if(v<0)v=0;if(v>1)v=1;ve_set(&engine,wheel?VE_ENTROPY:VE_CHAOS,v);}}
 void af_render_q15(int32_t *out,unsigned frames){while(frames){unsigned n=frames>32?32:frames;
- if(playing){if(elapsed==0){unsigned s=steps[position];seq_gate=s!=0;if(s)pitch(s-1);gate();}if(elapsed>=step_frames/2&&seq_gate){seq_gate=0;gate();}}
- engine.glide=vf_fx_get(VF_GLIDE)/127.f;ve_render(&engine,out,n);vf_fx_process(out,n,tempo);if(master!=127)for(unsigned i=0;i<n*2;i++)out[i]=out[i]*(int32_t)master/127;af_visual_capture(out,n);if(playing){elapsed+=n;if(elapsed>=step_frames){elapsed=0;position=(position+1)%128;}}out+=n*2;frames-=n;}}
+ if(playing&&!clock_wait){if(elapsed==0){unsigned s=steps[position];seq_gate=s!=0;if(s)pitch(s-1);gate();}if(elapsed>=step_frames/2&&seq_gate){seq_gate=0;gate();}}
+ engine.glide=vf_fx_get(VF_GLIDE)/127.f;ve_render(&engine,out,n);vf_fx_process(out,n,tempo);if(master!=127)for(unsigned i=0;i<n*2;i++)out[i]=out[i]*(int32_t)master/127;af_visual_capture(out,n);clock_now+=n;if(playing){elapsed+=n;if(midi_clock){if(elapsed>step_frames*8)elapsed=step_frames*8;}else if(elapsed>=step_frames){elapsed=0;position=(position+1)%128;}}out+=n*2;frames-=n;}}
 void af_render(unsigned frames){if(frames>256)frames=256;int32_t q[64];for(unsigned at=0;at<frames;){unsigned n=frames-at>32?32:frames-at;af_render_q15(q,n);for(unsigned i=0;i<n*2;i++)output[at*2+i]=q[i]/32768.f;at+=n;}}
 float *af_output(void){return output;}
 unsigned af_voice_count(void){return engine.gate||engine.gain>.0001f;}
@@ -109,7 +127,7 @@ static void fader_legend(void){static const unsigned fp[4]={VE_LEVEL,VE_CUTOFF,V
  for(unsigned k=0;k<4;k++){ui_text(8+k*58,UI_LEGEND,56,UI_MUTED,names[k]);ui_number(8+k*58,UI_LEGEND2,56,UI_PURPLE,(int)(engine.param[fp[k]]*100+.5f));}}
 static void step_grid(void){for(unsigned k=0;k<16;k++){unsigned s=page*16+k,color=k%4?UI_SLATE:UI_BEAT;if(steps[s])color=UI_PURPLE;if(playing&&s==position)color=UI_ORANGE;ui_rect(5+k%8*29,UI_LEGEND+k/8*15,25,10,color);}}
 void af_draw(void){
- static const char*globals[4]={"AUDIO","TIMING","ENGINE","OVERLOAD"};static const char*vis_names[3]={"OSCILLOSCOPE","SPECTRUM","VECTORSCOPE"};
+ static const char*globals[6]={"AUDIO","TIMING","ENGINE","MIDI","ABOUT","OVERLOAD"};static const char*vis_names[3]={"OSCILLOSCOPE","SPECTRUM","VECTORSCOPE"};
  const char*title=view==V_SOUND?"SOUND":view==V_MASK?"RANDOM MASK":view==V_SEQUENCE?"SEQUENCER":view==V_FX?"EFFECTS":view==V_HOME?"VOID SEED":view==V_MIXER?"MIXER":view==V_MOD?"MODULATION":view==V_PATCH?"PRESETS":view==V_CONFIRM?"CONFIRM":view==AC_VIEW_VIS?"VISUALIZER":"GLOBAL";
  int overlay=shift&&!shift_used;
  ui_begin();ui_header(overlay?"SHIFT":title,overlay?UI_ORANGE:UI_INK,-1,(int)page);if(dirty)ui_text(150,3,12,UI_ORANGE,"*");
@@ -155,14 +173,16 @@ void af_draw(void){
    for(unsigned k=0;k<8;k++)ui_rect(8+k*28,UI_ROW0+116,22,4,k==page?UI_ORANGE:UI_SLATE);}
   step_grid();}
  else if(view==AC_VIEW_VIS){af_visual_prepare(visual);ui_text(8,UI_ROW0,180,UI_MUTED,vis_names[visual%3]);ui_dots(200,UI_ROW0,3,visual%3);ui_plot(visual%3,8,52,224,160,UI_PURPLE);}
- else{static const char*names[4][8]={{"MASTER","SWARMS","PCM BITS","SYNTH HZ","AUDIO %","VOICES","LATE BUFFERS",""},{"TEMPO","LENGTH","DIVISION","HELD KEYS","SHED VOICES","RENDER US","IRQ US","OTHER US"},{"HOLD","","WHEELS","PRESET","OPEN VOID","CPU1 ONLINE","CPU1 JOBS","CPU1 TIMEOUTS"},{"TOTAL US","RENDER US","SCAN US","USB US","OTHER US","VOICES BEFORE","LIMIT US","SCAN IRQS"}};
-  unsigned g=global_page%4;
+ else{static const char*names[6][8]={{"MASTER","SWARMS","PCM BITS","SYNTH HZ","AUDIO %","VOICES","LATE BUFFERS",""},{"TEMPO","LENGTH","DIVISION","HELD KEYS","SHED VOICES","RENDER US","IRQ US","OTHER US"},{"HOLD","","WHEELS","PRESET","OPEN VOID","CPU1 ONLINE","CPU1 JOBS","CPU1 TIMEOUTS"},{"MIDI CHANNEL","MIDI CLOCK","TRANSPORT","","","","",""},{"","","","","","","",""},{"TOTAL US","RENDER US","SCAN US","USB US","OTHER US","VOICES BEFORE","LIMIT US","SCAN IRQS"}};
+  unsigned g=global_page%6;
   for(unsigned i=0;i<8;i++){const char*label=names[g][i];if(!*label)continue;
    if(g==0)value_row(i,label,i==0?(int)master:i==1?1:i==2?16:i==3?44100:i==4?(int)cpu:i==5?(int)af_voice_count():(int)late,i<4||i==5||hw_valid);
    else if(g==1){if(i==2)ui_row(i,label,"1/16",0,0,0);else value_row(i,label,i==0?(int)tempo:i==1?128:i==3?(int)held():i==4?0:i==5?(int)render_us:i==6?(int)irq_us:(int)other_us,i<5||hw_valid);}
    else if(g==2){if(i==0)ui_row(i,label,hold?"ON":"OFF",0,0,0);else if(i==2)ui_row(i,label,"CHAOS/ENT",0,0,0);else if(i==3)value_row(i,label,(int)loaded+1,1);else if(i==4)ui_row(i,label,open?"ON":"OFF",0,0,0);else value_row(i,label,(int)worker[i-5],hw_valid);}
+   else if(g==3){if(i==0)value_row(i,label,(int)midi_channel+1,1);else if(i==1)ui_row(i,label,midi_clock?"MIDI IN":"INT",0,0,0);else ui_row(i,label,midi_transport?"ON":"OFF",0,0,0);}
    else value_row(i,label,(int)overload[i],hw_valid&&overload[6]);}
-  ui_text(8,UI_LEGEND,144,UI_MUTED,globals[g]);ui_dots(184,UI_LEGEND,4,g);}
+  if(g==4){static const char*about[11]={"TLBX-1 VOID-SEED","VERSION 0.1","BUILD 1","ID SMK-37_983","BY MMI STUDIOS","RICHARD BAKOS","BASED ON MELODEE","LEO KUROSHITA","SMK: CHANCETHEMAKER","LICENSE GPL-3.0","TLBX.MMISTUDIOS.IO"};for(unsigned k=0;k<11;k++)ui_text(8,UI_ROW0+k*14,228,k==0?UI_ORANGE:k<4?UI_INK:UI_MUTED,about[k]);}
+  ui_text(8,UI_LEGEND,144,UI_MUTED,globals[g]);ui_dots(166,UI_LEGEND,6,g);}
  ui_rect(0,UI_FOOT-5,240,1,UI_SLATE);
  if(view==V_HOME&&!overlay)ui_text(8,UI_FOOT,228,dirty?UI_ORANGE:playing?UI_PURPLE:UI_MUTED,dirty?(playing?"PLAY - EDITED":"STOP - EDITED"):playing?"PLAY - PRESET CLEAN":"STOP - PRESET CLEAN");
  else if(view==V_MASK&&!overlay)ui_text(8,UI_FOOT,228,UI_MUTED,"SHIFT ARP: APPLY");

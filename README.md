@@ -1,5 +1,9 @@
 # TLBX Void Seed for SMK-37 Pro
 
+![Static Badge](https://img.shields.io/badge/Version-0.1.0-orange)
+
+See [CHANGELOG.md](CHANGELOG.md) for consolidated changes and current MIDI/updater limitations.
+
 A standalone, single-engine Void Seed instrument for the M-VAVE SMK-37 Pro.
 It owns its C runtime, simulator, build tools and required board sources. It does
 not load Animate, its presets or its wavetables.

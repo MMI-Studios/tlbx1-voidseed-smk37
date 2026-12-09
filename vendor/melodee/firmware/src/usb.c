@@ -194,6 +194,11 @@ static const uint8_t CFG_DESC[] = {
 };
 typedef char cfg_len_ok[sizeof CFG_DESC == CFG_LEN ? 1 : -1];
 static const uint8_t STR0[4] = {4, 3, 0x09, 0x04};
+#ifdef USB_STRINGS_OVERRIDE
+/* TLBX: product-specific manufacturer/product/audio names (STR1..STR4),
+ * generated per firmware; the loader picks its own STR2 via MELODEE_LOADER. */
+#include USB_STRINGS_OVERRIDE
+#else
 static const uint8_t STR1[] = {26, 3, 'E', 0, 'l', 0, 'l', 0, 'i', 0, 'c', 0, ' ', 0, 'S', 0, 't', 0, 'u', 0, 'd', 0,
                                'i', 0, 'o', 0};
 #ifdef MELODEE_LOADER
@@ -206,6 +211,9 @@ static const uint8_t STR2[] = {16, 3, 'M', 0, 'e', 0, 'l', 0, 'o', 0, 'd', 0, 'e
 static const uint8_t STR3[] = {24, 3, 'M', 0, 'e', 0, 'l', 0, 'o', 0, 'd', 0, 'e', 0, 'e', 0, ' ', 0, 'O', 0, 'u', 0,
                                't', 0};
 static const uint8_t STR4[] = {22, 3, 'M', 0, 'e', 0, 'l', 0, 'o', 0, 'd', 0, 'e', 0, 'e', 0, ' ', 0, 'I', 0, 'n', 0};
+#endif
+#endif /* USB_STRINGS_OVERRIDE */
+#if MELODEE_USB_AUDIO
 static uint8_t ua_cfg[sizeof CFG_DESC];                 /* the configuration as sent (usb_audio.c ua_cfg_build) */
 static uint16_t ua_cfg_len;
 #endif

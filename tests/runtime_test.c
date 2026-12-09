@@ -61,11 +61,27 @@ int main(void){
   * (Left from Audio reaches Overload), Shift + Pad 16 / Home Pad 16 visualizer,
   * and every view draws within the 64-command display list. */
  af_init();for(unsigned p=0;p<VE_COUNT;p++)assert(vf_get(p)==vp_presets[0].param[p]||(p==VE_ORDER));
- tap(AC_GLOBE);tap(AC_LEFT);assert(af_control_get(6)==3);af_draw();assert(ac_display_count()<=64);tap(AC_RIGHT);assert(af_control_get(6)==0);tap(AC_GLOBE);
+ tap(AC_GLOBE);tap(AC_LEFT);assert(af_control_get(6)==5);af_draw();assert(ac_display_count()<=64);tap(AC_RIGHT);assert(af_control_get(6)==0);tap(AC_GLOBE);
  af_button(AC_SHIFT,1,0);af_pad(15,1);af_pad(15,0);af_button(AC_SHIFT,0,0);assert(af_control_get(0)==AC_VIEW_VIS);tap(AC_RIGHT);af_draw();assert(ac_display_count()<=64);
  af_button(AC_SHIFT,1,0);af_draw();assert(ac_display_count()<=64);tap(AC_GLOBE);af_button(AC_SHIFT,0,0);assert(af_control_get(0)==V_HOME);af_pad(15,1);af_pad(15,0);assert(af_control_get(0)==AC_VIEW_VIS);
  {static const unsigned buttons[]={AC_PARA,AC_FX,AC_SEQ,AC_GLOBE,AC_PATCH};for(unsigned i=0;i<5;i++){af_button(AC_SHIFT,1,0);tap(AC_GLOBE);af_button(AC_SHIFT,0,0);tap(buttons[i]);for(unsigned r=0;r<4;r++){af_draw();assert(ac_display_count()<=64);tap(AC_RIGHT);}}
   for(unsigned p=1;p<16;p++){af_button(AC_SHIFT,1,0);af_pad(p,1);af_pad(p,0);af_button(AC_SHIFT,0,0);af_draw();assert(ac_display_count()<=64);}}
  af_draw();assert(ac_display_stride()==56&&ac_display_count()<=64);
+ /* Global MIDI page (Overload moves to page 5): send channel, MIDI CLOCK, TRANSPORT. */
+ {static int32_t q[64];af_midi(0xFC,0,0);tap(AC_GLOBE);tap(AC_LEFT);assert(af_control_get(6)==5);tap(AC_LEFT);assert(af_control_get(6)==4);af_draw();assert(ac_display_count()>11&&ac_display_count()<=64);tap(AC_LEFT);assert(af_control_get(6)==3);af_draw();assert(ac_display_count()<=64);
+  assert(af_midi_channel()==0);af_encoder(0,20);assert(af_midi_channel()==15);af_encoder(0,-3);assert(af_midi_channel()==12);af_encoder(0,-20);assert(af_midi_channel()==0);
+  if(af_control_get(4))tap(AC_PLAY);
+  af_midi(0xFA,0,0);assert(af_control_get(4)==0);                                   /* transport off: Start ignored */
+  af_encoder(2,1);af_midi(0xFA,0,0);assert(af_control_get(4)==1&&af_control_get(5)==0);af_midi(0xFC,0,0);assert(af_control_get(4)==0);
+  af_encoder(1,1);af_draw();assert(ac_display_count()<=64);                          /* MIDI CLOCK: MIDI IN */
+  af_midi(0xFA,0,0);for(unsigned b=0;b<3000;b++)af_render_q15(q,32);assert(af_control_get(4)==1&&af_control_get(5)==0); /* waits for clock */
+  af_midi(0xF8,0,0);for(unsigned b=0;b<29;b++)af_render_q15(q,32);assert(af_control_get(5)==0);
+  for(unsigned t=0;t<5;t++){af_midi(0xF8,0,0);for(unsigned b=0;b<29;b++)af_render_q15(q,32);}assert(af_control_get(5)==0);
+  af_midi(0xF8,0,0);for(unsigned b=0;b<29;b++)af_render_q15(q,32);assert(af_control_get(5)==1);
+  for(unsigned t=0;t<24;t++){af_midi(0xF8,0,0);for(unsigned b=0;b<29;b++)af_render_q15(q,32);}
+  assert(af_control_get(5)==5);assert(vf_setting(0)>=118&&vf_setting(0)<=120);       /* 928-sample ticks: about 119 BPM */
+  af_midi(0xFC,0,0);assert(af_control_get(4)==0);af_midi(0xFB,0,0);assert(af_control_get(4)==1&&af_control_get(5)==5);
+  af_midi(0xF8,0,0);for(unsigned b=0;b<29;b++)af_render_q15(q,32);assert(af_control_get(5)==5);
+  af_midi(0xFC,0,0);af_encoder(1,-1);af_encoder(2,-1);vf_set_setting(0,120);tap(AC_GLOBE);}
  printf("Void: silence, evolving Hold, endpoint bounds, release, repeated randomization and live sequence checks passed; peak %u\n",peak);
 }

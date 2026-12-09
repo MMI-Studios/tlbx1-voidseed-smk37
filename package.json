@@ -1,1 +1,8 @@
-{"name":"tlbx-voidengine-firmware","private":true,"type":"module","version":"0.1.0"}
+{
+    "name": "tlbx-voidengine-firmware",
+    "version": "0.1.0",
+    "license": "Proprietary",
+    "private": true,
+    "type": "module",
+    "description": "M-Vave SMK-37 firmware port of the Void-Seed drone synthesizer from TLBX-1."
+}

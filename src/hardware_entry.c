@@ -80,15 +80,24 @@ static af_overload_capture af_overload;
 static void af_audio_clock(uint32_t*t,uint32_t*irq){fm1_irq_off();*t=fm1_ticks();*irq=af_scan_ticks+af_usb_ticks;fm1_irq_on();}
 static struct {uint32_t late,max_us;} melodee_dbg;
 static void af_board_release(void){smk_sustain=0;af_release();}
+/* USB MIDI out (single producer: this board-event context). Keys send their
+ * octave-shifted note on the Global MIDI CHANNEL; a note-off reuses its note-on. */
+static uint8_t af_out_note[37],af_out_ch[37];
+static void af_midi_send(unsigned cin,unsigned status,unsigned d1,unsigned d2){midi_out_event(cin|(status<<8)|(d1<<16)|(d2<<24));}
+static void af_midi_out_key(unsigned id,int velocity){
+ if(velocity>0){int note=48+(int)id+12*af_octave();if(note<0||note>127)return;
+  if(af_out_note[id])af_midi_send(8u,0x80u|af_out_ch[id],af_out_note[id]-1u,0);
+  unsigned ch=af_midi_channel()&15u,v=velocity>127?127u:(unsigned)velocity;af_out_note[id]=(uint8_t)(note+1);af_out_ch[id]=(uint8_t)ch;af_midi_send(9u,0x90u|ch,(unsigned)note,v);}
+ else if(af_out_note[id]){af_midi_send(8u,0x80u|af_out_ch[id],af_out_note[id]-1u,0);af_out_note[id]=0;}}
 static void af_board_event(unsigned kind,unsigned id,int value){
  static const unsigned buttons[18]={AC_PARA,AC_FX,AC_LEFT,AC_RIGHT,AC_OCT_DOWN,AC_OCT_UP,AC_ARP,AC_REPEAT,AC_SCALE,AC_CHORD,AC_GLOBE,AC_SHIFT,AC_PATCH,AC_PARA,AC_FX,AC_SEQ,AC_PLAY,AC_REC};
  if(kind==0&&id<18)af_button(buttons[id],value,fm1_ms);
  else if(kind==1&&id<8)af_encoder(id,value);
- else if(kind==2&&id<37)af_key(48+id,value);
+ else if(kind==2&&id<37){af_key(48+id,value);af_midi_out_key(id,value);}
  else if(kind==3&&id<16)af_pad(id,value);
  else if(kind==4&&id<4)af_fader(id,(unsigned)value*127/1023);
- else if(kind==5&&id<2)af_wheel(id,value);
- else if(kind==6){smk_sustain=!!value;af_midi(0xb0,64,value?127:0);}
+ else if(kind==5&&id<2){af_wheel(id,value);unsigned ch=af_midi_channel()&15u;if(!id){int b=value+8192;unsigned bend=(unsigned)(b<0?0:b>16383?16383:b);af_midi_send(14u,0xe0u|ch,bend&127u,bend>>7);}else af_midi_send(11u,0xb0u|ch,1,(unsigned)(value<0?0:value>127?127:value));}
+ else if(kind==6){smk_sustain=!!value;af_midi(0xb0,64,value?127:0);af_midi_send(11u,0xb0u|(af_midi_channel()&15u),64,value?127u:0);}
 }
 static void af_board_midi(void){
  if(midi_in_overflow){fm1_irq_off();mi_r=mi_w;midi_in_overflow=0;fm1_irq_on();af_board_release();}
