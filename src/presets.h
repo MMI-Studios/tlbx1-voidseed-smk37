@@ -16,6 +16,6 @@ typedef struct {
  uint8_t length;
  const uint8_t *seq;
 } vp_preset;
-#define VP_COUNT 16u
+#define VP_COUNT 64u
 extern const vp_preset vp_presets[VP_COUNT];
 #endif

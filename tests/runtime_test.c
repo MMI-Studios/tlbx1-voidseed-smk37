@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 #include <assert.h>
 #include <stdio.h>
+#include <string.h>
 #include "runtime.h"
 #include "presets.h"
 static ve_engine e;
@@ -10,7 +11,20 @@ static void(*job_fn)(void*);static void*job_ctx;
 static int sync_submit(void(*f)(void*),void*c){job_fn=f;job_ctx=c;return 1;}
 static int sync_join(void){job_fn(job_ctx);return 1;}
 static unsigned energy(void){unsigned peak=0;for(unsigned i=0;i<64;i++){int v=audio[i];unsigned a=(unsigned)(v<0?-v:v);assert(a<=24576);if(a>peak)peak=a;}return peak;}
-int main(void){
+#include "patch_banks_test.h"
+int main(void){patch_banks_test();
+ /* Genre catalogs use 128 authored steps, synchronized tempos/keys, and
+  * distinct phrases. A factory load may replace a pattern, never start it. */
+ static const unsigned bpm[3][16]={{128,132,126,136,130,124,134,128,138,132,126,140,130,136,124,134},{64,68,72,60,76,66,70,62,80,74,68,72,64,78,66,70},{132,136,138,128,140,134,142,130,136,138,132,144,128,140,134,138}};
+ static const unsigned tonic[3]={4,2,9};
+ for(unsigned i=16;i<VP_COUNT;i++){
+  const vp_preset *p=&vp_presets[i];unsigned genre=(i-16)/16,notes=0,late=0;
+  assert(p->seq&&p->length==128&&p->tempo==bpm[genre][i%16]);
+  for(unsigned s=0;s<128;s++)if(p->seq[s]){unsigned pc=(p->seq[s]-1+12-tonic[genre])%12;
+   assert(pc==0||pc==2||pc==3||pc==5||pc==7||pc==(genre==1?9:8)||pc==10);notes++;if(s>=64)late++;}
+  assert(notes>=8&&late>0);
+  for(unsigned j=16;j<i;j++){assert(strcmp(p->name,vp_presets[j].name));assert(memcmp(p->seq,vp_presets[j].seq,128));}
+ }
  ve_init(&e);assert(!ve_set(&e,VE_FREQ,0));assert(!ve_set(&e,99,1));
  ve_render(&e,audio,32);assert(energy()==0);ve_gate(&e,1);
  unsigned peak=0;for(unsigned b=0;b<14000;b++){ve_render(&e,audio,32);unsigned p=energy();if(p>peak)peak=p;}assert(peak>100);
@@ -42,14 +56,15 @@ int main(void){
  /* Factory presets: PATCH browses without changing the sound; Pad 1 asks,
   * Pad 1 or PARA confirms, Pad 2 or Left cancels. Every preset loads exactly. */
  for(unsigned i=0;i<VP_COUNT;i++){const vp_preset*f=&vp_presets[i];af_init();vf_set_step(5,61);float before=vf_get(VE_CHAOS);
-  tap(AC_PATCH);assert(af_control_get(0)==9);af_encoder(0,(int)i);af_draw();assert(ac_display_count()<=64);assert(vf_get(VE_CHAOS)==before);
+  tap(AC_PATCH);assert(af_control_get(0)==9);af_patch_select(i);af_draw();assert(ac_display_count()<=64);assert(vf_get(VE_CHAOS)==before);
   af_pad(0,1);af_pad(0,0);assert(af_control_get(0)==10);af_draw();assert(ac_display_count()<=64);
   if(i&1)tap(AC_PARA);else{af_pad(0,1);af_pad(0,0);}
-  assert(af_control_get(0)==9);
+  assert(af_control_get(0)==9);assert(!(af_button_lights()&(1u<<16)));
   for(unsigned p=0;p<VE_COUNT;p++)assert(vf_get(p)==(p==VE_ORDER?(f->param[p]>=.5f):f->param[p]));
   for(unsigned k=0;k<VF_FX_COUNT;k++)assert(vf_fx_get(k)==f->fx[k]);
   if(f->seq){assert(vf_setting(0)==f->tempo);for(unsigned s=0;s<128;s++)assert(vf_step(s)==f->seq[s%f->length]);}
   else{assert(vf_step(5)==61);assert(vf_setting(0)==120);}
+  if(i>=16){unsigned audible=0;tap(AC_PLAY);unsigned blocks=(VE_RATE*60/f->tempo/4/32+1)*128;for(unsigned b=0;b<blocks;b++){af_render_q15(audio,32);unsigned level=energy();if(level>audible)audible=level;}assert(audible>(i>=32&&i<48?200u:650u));tap(AC_PLAY);}
   af_button(AC_SHIFT,1,0);tap(AC_REPEAT);af_button(AC_SHIFT,0,0);af_key(48,100);af_key(48,0);tap(AC_PLAY);for(unsigned b=0;b<8000;b++){af_render_q15(audio,32);energy();}tap(AC_PLAY);af_release();}
  af_init();tap(AC_PATCH);tap(AC_RIGHT);tap(AC_PATCH);assert(af_control_get(0)==10);tap(AC_LEFT);assert(af_control_get(0)==9&&vf_get(VE_FREQ)==vp_presets[0].param[VE_FREQ]);
  af_pad(1,1);af_pad(1,0);assert(af_control_get(0)==V_HOME);af_pad(8,1);af_pad(8,0);assert(af_control_get(0)==9);

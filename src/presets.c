@@ -12,6 +12,7 @@ static const uint8_t slow_tide[32]={N(38),0,0,0,N(45),0,0,0,N(41),0,0,0,N(43),0,
 static const uint8_t pulse_walk[32]={N(36),0,N(36),0,N(39),0,N(41),0,N(36),0,N(43),0,N(41),0,N(39),0};
 static const uint8_t orbit[32]={N(45),0,0,0,0,0,0,0,N(52),0,0,0,0,0,0,0,N(48),0,0,0,0,0,0,0,N(55),0,0,0,N(50),0,0,0};
 static const uint8_t machine_hum[32]={N(33),0,N(33),N(33),0,N(33),0,N(36),N(33),0,N(33),0,N(31),0,N(33),0};
+#include "genre_sequences.h"
 const vp_preset vp_presets[VP_COUNT]={
  {"INIT VOID",   {40,.5f,.2f,.8f,.5f,.1f,.8f,.5f,1,4,.5f,.2f,0,1},{0,0,0,0,104,0,0},120,0,0},
  {"DEEP SPACE",  {30,.3f,.15f,.9f,.8f,.05f,.85f,.5f,1,12,.25f,.15f,0,1},{0,0,0,80,104,0,0},120,0,0},
@@ -28,4 +29,6 @@ const vp_preset vp_presets[VP_COUNT]={
  {"SLOW TIDE",   {73,.35f,.2f,.85f,.7f,.15f,.8f,.5f,1,10,.4f,.2f,0,1},{0,40,30,70,104,0,40},60,32,slow_tide},
  {"PULSE WALK",  {65,.6f,.3f,.5f,.4f,.5f,.75f,.5f,.8f,3,.5f,.4f,.35f,0},{15,0,45,25,104,0,10},100,16,pulse_walk},
  {"ORBIT",       {110,.4f,.25f,.8f,.6f,.25f,.85f,.5f,1,8,.5f,.2f,.1f,1},{0,0,0,80,104,0,60},72,32,orbit},
- {"MACHINE HUM", {55,.5f,.2f,.3f,.3f,.6f,.8f,.5f,.6f,2,.35f,.45f,.55f,0},{30,0,20,0,104,0,0},132,16,machine_hum}};
+ {"MACHINE HUM", {55,.5f,.2f,.3f,.3f,.6f,.8f,.5f,.6f,2,.35f,.45f,.55f,0},{30,0,20,0,104,0,0},132,16,machine_hum},
+#include "genre_presets.h"
+};

@@ -3,6 +3,7 @@
  */
 #include "runtime.h"
 #include "presets.h"
+#include "patch.h"
 #include "../vendor/tlbx-display/visual.h"
 void af_visual_reset(void);
 void af_visual_capture(const int32_t *,unsigned);
@@ -29,7 +30,7 @@ static unsigned held(void){unsigned n=0;for(unsigned s=0;s<2;s++)for(unsigned k=
 static void gate(void){ve_gate(&engine,open||hold||sustain||held()||seq_gate);}
 static void pitch(unsigned note){float f=ve_note(note);ve_set(&engine,VE_FREQ,f<10?10:f>2000?2000:f);}
 void af_init(void){ve_init(&engine);vf_fx_init();for(unsigned s=0;s<2;s++)for(unsigned k=0;k<128;k++)keys[s][k]=0;for(unsigned i=0;i<128;i++)steps[i]=0;
- view=V_HOME;return_view=V_HOME;buttons=pads=global_page=0;master=127;edit_pad=16;bank=page=shift=hold=sustain=open=playing=selected=position=elapsed=seq_gate=0;tempo=120;mask=(1u<<VE_COUNT)-1;mask&=~((1u<<VE_LEVEL)|(1u<<VE_FREQ));rng=0x56eed;octave=0;preset=loaded=visual=shift_used=dirty=0;step_frames=VE_RATE*60/tempo/4;af_visual_reset();}
+ view=V_HOME;return_view=V_HOME;buttons=pads=global_page=0;master=127;edit_pad=16;bank=page=shift=hold=sustain=open=playing=selected=position=elapsed=seq_gate=0;tempo=120;mask=(1u<<VE_COUNT)-1;mask&=~((1u<<VE_LEVEL)|(1u<<VE_FREQ));rng=0x56eed;octave=0;preset=loaded=visual=shift_used=dirty=0;step_frames=VE_RATE*60/tempo/4;af_visual_reset();af_patch_reset();}
 void af_release(void){for(unsigned s=0;s<2;s++)for(unsigned k=0;k<128;k++)keys[s][k]=0;hold=open=sustain=seq_gate=playing=0;gate();}
 /* USB MIDI device settings (Global MIDI page; not saved, defaults at power-on):
  * send CHANNEL 1-16, MIDI CLOCK (0 internal; 1 MIDI in: one sixteenth step per 6
@@ -60,9 +61,10 @@ static int load_preset(unsigned i){if(i>=VP_COUNT)return 0;const vp_preset*f=&vp
  for(unsigned p=0;p<VE_COUNT;p++)ok&=ve_set(&engine,p,f->param[p]);
  for(unsigned k=0;k<VF_FX_COUNT;k++)ok&=vf_fx_set(k,f->fx[k]);
  if(f->seq&&f->length){for(unsigned s=0;s<128;s++)steps[s]=f->seq[s%f->length];tempo=f->tempo;step_frames=VE_RATE*60/tempo/4;}
- loaded=i;dirty=0;return ok;}
-static void open_presets(void){if(view!=V_PATCH&&view!=V_CONFIRM)return_view=view;view=V_PATCH;preset=loaded;}
+ loaded=i;dirty=0;af_patch_origin(i);return ok;}
+static void open_presets(void){if(view!=V_PATCH&&view!=V_CONFIRM)return_view=view;view=V_PATCH;preset=loaded;af_patch_select(loaded);}
 void af_button(unsigned b,int down,unsigned ms){(void)ms;if(b>=AC_BUTTON_COUNT)return;unsigned old_view=view,bit=1u<<b,old=buttons&bit;if(down)buttons|=bit;else buttons&=~bit;if(b==AC_SHIFT){shift=!!down;shift_used=0;return;}if(!down||old)return;if(shift)shift_used=1;
+ if(af_patch_button(&view,b,shift))return;
  if(view==V_CONFIRM&&(b==AC_PARA||b==AC_LEFT)){if(b==AC_PARA)load_preset(preset);view=V_PATCH;}
  else if(b==AC_PATCH&&!shift){if(view==V_PATCH)view=V_CONFIRM;else if(view!=V_CONFIRM)open_presets();}
  else if(view==V_PATCH&&(b==AC_LEFT||b==AC_RIGHT))preset=(preset+VP_COUNT+(b==AC_RIGHT?1:VP_COUNT-1))%VP_COUNT;
@@ -74,13 +76,13 @@ void af_button(unsigned b,int down,unsigned ms){(void)ms;if(b>=AC_BUTTON_COUNT)r
  else if(b==AC_LEFT||b==AC_RIGHT){int d=b==AC_RIGHT?1:-1;if(view==V_SEQUENCE)page=(page+8+d)%8;else if(view==V_SOUND||view==V_MASK)bank^=1;else if(view==V_GLOBAL)global_page=(global_page+6+d)%6;else if(view==AC_VIEW_VIS)visual=(visual+3+d)%3;}
  if(view!=old_view)edit_pad=16;
 }
-void af_pad(unsigned p,int down){if(p>=16)return;unsigned bit=1u<<p,old=pads&bit;if(down)pads|=bit;else{pads&=~bit;if(edit_pad==p)edit_pad=16;}if(!down||old)return;
+void af_pad(unsigned p,int down){if(p>=16)return;unsigned bit=1u<<p,old=pads&bit;if(down)pads|=bit;else{pads&=~bit;if(edit_pad==p)edit_pad=16;}if(!down||old)return;if(!shift&&af_patch_pad(&view,p))return;
  if(shift){shift_used=1;edit_pad=16;if(p==15){view=AC_VIEW_VIS;return;}if(p==1)view=V_SEQUENCE;else if(p==2)view=V_SOUND;else if(p==3)view=V_MIXER;else if(p==5)view=V_MASK;else if(p==7)view=V_MOD;return;}
  if(view==V_HOME){if(p==0)view=V_SOUND;else if(p==4)view=V_MOD;else if(p==6)view=V_MIXER;else if(p==7)view=V_SEQUENCE;else if(p==8)open_presets();else if(p==9){return_view=view;view=V_GLOBAL;}else if(p==10)view=V_MASK;else if(p==12)view=V_FX;else if(p==15)view=AC_VIEW_VIS;}
  else if(view==V_PATCH){if(p==0)view=V_CONFIRM;else if(p==1)view=V_HOME;}
  else if(view==V_CONFIRM){if(p==0)load_preset(preset);if(p<2)view=V_PATCH;}
  else if(view==V_SEQUENCE){selected=page*16+p;edit_pad=p;steps[selected]=steps[selected]?0:49;}}
-void af_encoder(unsigned k,int d){if(k>=8)return;if(shift)shift_used=1;if(d&&(view==V_SOUND||view==V_MOD||view==V_FX||view==V_MIXER))dirty=1;
+void af_encoder(unsigned k,int d){if(af_patch_encoder(view,k,d))return;if(k>=8)return;if(shift)shift_used=1;if(d&&(view==V_SOUND||view==V_MOD||view==V_FX||view==V_MIXER))dirty=1;
  if(view==V_PATCH&&k==0){int n=(int)preset+d;preset=n<0?0:n>=(int)VP_COUNT?VP_COUNT-1:(unsigned)n;return;}
  if(view==V_SOUND){unsigned p=bank*8+k;if(p<VE_COUNT){float step=(ve_max[p]-ve_min[p])/(shift?1000:100);if(p==VE_ORDER)step=1;float v=engine.param[p]+d*step;if(v<ve_min[p])v=ve_min[p];if(v>ve_max[p])v=ve_max[p];ve_set(&engine,p,v);}}
  else if(view==V_MASK){unsigned p=bank*8+k;if(p<VE_COUNT){if(d>0)mask|=1u<<p;else if(d<0)mask&=~(1u<<p);}}
@@ -104,7 +106,7 @@ void af_hardware_metrics(unsigned c,unsigned l){cpu=c;late=l;hw_valid=1;}
 void af_hardware_profile(unsigned r,unsigned i,unsigned o){render_us=r;irq_us=i;other_us=o;}
 void af_hardware_worker(unsigned a,unsigned b,unsigned c){worker[0]=a;worker[1]=b;worker[2]=c;}
 void af_hardware_overload(const uint32_t v[8]){for(unsigned i=0;i<8;i++)overload[i]=v[i];}
-unsigned af_pad_lights(unsigned ms){(void)ms;unsigned b=0;for(unsigned p=0;p<16;p++)if(steps[page*16+p])b|=1u<<p;return b;}
+unsigned af_pad_lights(unsigned ms){unsigned patchlights;if(af_patch_lights(view,ms,&patchlights))return patchlights;(void)ms;unsigned b=0;for(unsigned p=0;p<16;p++)if(steps[page*16+p])b|=1u<<p;return b;}
 unsigned af_button_lights(void){return(playing?(1u<<16):0)|(shift?(1u<<11):0)|(hold?(1u<<7):0);}
 float vf_get(unsigned p){return p<VE_COUNT?engine.param[p]:0;}int vf_set(unsigned p,float v){return ve_set(&engine,p,v);}
 unsigned vf_step(unsigned s){return s<128?steps[s]:0;}int vf_set_step(unsigned s,unsigned v){if(s>=128||v>128)return 0;steps[s]=(uint8_t)v;return 1;}
@@ -126,7 +128,7 @@ static void value_row(unsigned row,const char*label,int value,int valid){char t[
 static void fader_legend(void){static const unsigned fp[4]={VE_LEVEL,VE_CUTOFF,VE_RESONANCE,VE_DRIVE};static const char*names[4]={"LVL","CUT","RES","DRV"};
  for(unsigned k=0;k<4;k++){ui_text(8+k*58,UI_LEGEND,56,UI_MUTED,names[k]);ui_number(8+k*58,UI_LEGEND2,56,UI_PURPLE,(int)(engine.param[fp[k]]*100+.5f));}}
 static void step_grid(void){for(unsigned k=0;k<16;k++){unsigned s=page*16+k,color=k%4?UI_SLATE:UI_BEAT;if(steps[s])color=UI_PURPLE;if(playing&&s==position)color=UI_ORANGE;ui_rect(5+k%8*29,UI_LEGEND+k/8*15,25,10,color);}}
-void af_draw(void){
+void af_draw(void){if(af_patch_draw(view,playing))return;
  static const char*globals[6]={"AUDIO","TIMING","ENGINE","MIDI","ABOUT","OVERLOAD"};static const char*vis_names[3]={"OSCILLOSCOPE","SPECTRUM","VECTORSCOPE"};
  const char*title=view==V_SOUND?"SOUND":view==V_MASK?"RANDOM MASK":view==V_SEQUENCE?"SEQUENCER":view==V_FX?"EFFECTS":view==V_HOME?"VOID SEED":view==V_MIXER?"MIXER":view==V_MOD?"MODULATION":view==V_PATCH?"PRESETS":view==V_CONFIRM?"CONFIRM":view==AC_VIEW_VIS?"VISUALIZER":"GLOBAL";
  int overlay=shift&&!shift_used;
@@ -139,7 +141,7 @@ void af_draw(void){
   for(unsigned i=0;i<2;i++){unsigned y=UI_ROW0+(5+i)*UI_ROWH,kn=0;while(lk[i][kn])kn++;ui_text(8,y,kn*12,UI_ORANGE,lk[i]);ui_text(8+kn*12+6,y,220-kn*12,UI_INK,la[i]);}
  }
  else if(view==V_HOME){
-  ui_text(8,UI_ROW0,224,UI_INK,vp_presets[loaded].name);
+  ui_text(8,UI_ROW0,224,UI_INK,loaded<64?vp_presets[loaded].name:"USER PATCH");
   ui_text(8,UI_ROW0+20,108,hold?UI_PURPLE:UI_DIM,hold?"HOLD ON":"HOLD OFF");ui_text(124,UI_ROW0+20,108,open?UI_ORANGE:UI_DIM,open?"OPEN ON":"OPEN OFF");
   ui_rule(UI_ROW0+39);
   static const char*menu[16]={"SOUND","","","","MOD","","MIX","SEQ","PRESET","GLOBAL","MASK","","FX","","","VIS"};
@@ -181,10 +183,27 @@ void af_draw(void){
    else if(g==2){if(i==0)ui_row(i,label,hold?"ON":"OFF",0,0,0);else if(i==2)ui_row(i,label,"CHAOS/ENT",0,0,0);else if(i==3)value_row(i,label,(int)loaded+1,1);else if(i==4)ui_row(i,label,open?"ON":"OFF",0,0,0);else value_row(i,label,(int)worker[i-5],hw_valid);}
    else if(g==3){if(i==0)value_row(i,label,(int)midi_channel+1,1);else if(i==1)ui_row(i,label,midi_clock?"MIDI IN":"INT",0,0,0);else ui_row(i,label,midi_transport?"ON":"OFF",0,0,0);}
    else value_row(i,label,(int)overload[i],hw_valid&&overload[6]);}
-  if(g==4){static const char*about[11]={"TLBX-1 VOID-SEED","VERSION 0.1","BUILD 1","ID SMK-37_983","BY MMI STUDIOS","RICHARD BAKOS","BASED ON MELODEE","LEO KUROSHITA","SMK: CHANCETHEMAKER","LICENSE GPL-3.0","TLBX.MMISTUDIOS.IO"};for(unsigned k=0;k<11;k++)ui_text(8,UI_ROW0+k*14,228,k==0?UI_ORANGE:k<4?UI_INK:UI_MUTED,about[k]);}
+  if(g==4){static const char*about[11]={"TLBX-1 VOID-SEED","VERSION 0.1","BUILD 2","ID SMK-37_983","BY MMI STUDIOS","RICHARD BAKOS","BASED ON MELODEE","LEO KUROSHITA","SMK: CHANCETHEMAKER","LICENSE GPL-3.0","TLBX.MMISTUDIOS.IO"};for(unsigned k=0;k<11;k++)ui_text(8,UI_ROW0+k*14,228,k==0?UI_ORANGE:k<4?UI_INK:UI_MUTED,about[k]);}
   ui_text(8,UI_LEGEND,144,UI_MUTED,globals[g]);ui_dots(166,UI_LEGEND,6,g);}
  ui_rect(0,UI_FOOT-5,240,1,UI_SLATE);
  if(view==V_HOME&&!overlay)ui_text(8,UI_FOOT,228,dirty?UI_ORANGE:playing?UI_PURPLE:UI_MUTED,dirty?(playing?"PLAY - EDITED":"STOP - EDITED"):playing?"PLAY - PRESET CLEAN":"STOP - PRESET CLEAN");
  else if(view==V_MASK&&!overlay)ui_text(8,UI_FOOT,228,UI_MUTED,"SHIFT ARP: APPLY");
  else ui_text(8,UI_FOOT,228,playing?UI_ORANGE:hold?UI_PURPLE:UI_MUTED,hold?(playing?"HOLD  PLAY":"HOLD  STOP"):playing?"PLAY":"STOP");
 }
+
+#if defined(__wasm__)
+/* Simulator access to the factory presets (browser preset menu). Loading behaves
+ * as on the device: it replaces the sound (and a preset's sequence, if it has one). */
+unsigned vf_preset_count(void){return VP_COUNT;}
+const char *vf_preset_name(unsigned i){return i<VP_COUNT?vp_presets[i].name:"";}
+int vf_preset_load(unsigned i){if(i>=VP_COUNT)return 0;int ok=load_preset(i);return ok;}
+unsigned vf_preset_loaded(void){return loaded;}
+#endif
+
+
+int af_patch_factory_load(unsigned i){return load_preset(i);}
+const char *af_patch_factory_name(unsigned i){return i<VP_COUNT?vp_presets[i].name:"";}
+
+void af_patch_sound_loaded(unsigned i,int clean){loaded=i;dirty=clean?0:1;}
+unsigned af_patch_sound_dirty(void){return dirty;}
+unsigned af_patch_factory_sequence(unsigned i){return i<64&&vp_presets[i].seq&&vp_presets[i].length;}

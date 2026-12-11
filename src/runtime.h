@@ -35,4 +35,8 @@ unsigned vf_step(unsigned);
 int vf_set_step(unsigned,unsigned);
 unsigned vf_setting(unsigned);
 int vf_set_setting(unsigned,unsigned);
+unsigned vf_preset_count(void);
+const char *vf_preset_name(unsigned);
+int vf_preset_load(unsigned);
+unsigned vf_preset_loaded(void);
 #endif
