@@ -9,7 +9,7 @@ unrecorded release dates are assigned. SMK-37_983 is the update identity.
 - Added four factory and four user banks, each with 16 patches. Factory Bank 1 retains the original sounds; Banks 2–4 contain Industrial, Ambient and Techno/Trance sounds with individual 128-step sequences and coordinated tempos and keys across the four instruments. Loading confirms sound/sequence replacement.
 - Added PATCH Pad 4 bank selection: Pads 1–4 select factory banks and Pads 9–12 select user banks. Left/Right and K1 stay within the selected 16-patch bank.
 - Added confirmed user sound Save/Load on hardware and in separate browser-local banks. Sound parameters, FX and masks are saved without replacing sequencer data. Factory banks stay read-only; Save directs users to a user bank.
-- Added guarded device-storage setup with backup and explicit initialization for nonblank storage; normal Save does not erase unowned data. Save status follows durable commit, and failed/corrupt loads preserve the current sound.
+- Added backup and explicit initialization for nonblank storage. Save leaves unowned data untouched and aborts before erasing if either copy fails to read. Save reports success after durable commit, and failed or corrupt loads preserve the current sound.
 
 ## [0.1.0] - 2026-12-09
 

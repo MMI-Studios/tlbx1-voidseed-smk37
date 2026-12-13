@@ -1,5 +1,17 @@
 # Void firmware handoff — 2026-12-01
 
+## Firmware release automation (2026-12-13)
+
+Added release branch PR builds and tag-matched GitHub Release uploads.
+Local SMK builds and offline packaging passed. Workflow YAML and portable
+hashes checked locally. Configure SMK37_V016_URL and verify the first hosted
+run. No releases published or hardware flashed.
+Restored Void-Seed read-error protection on both A/B selections. Native
+fault injection passed for all pre-erase reads. The SMK build and offline
+packaging passed (void-update.bin SHA-256
+39f7c7487844f913ed0b38fb34d16ced1c290897450ec3af50d90fffa3d7d515).
+Physical save/reboot/load remains unverified.
+
 ## Genre factory banks (2026-12-10)
 
 Bank 1 is unchanged. Banks 2–4 now contain 48 distinct Industrial (E minor),
