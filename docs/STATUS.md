@@ -1,5 +1,37 @@
 # Implementation and validation
 
+## Genre-bank validation (2026-12-10)
+
+Banks 2–4 now hold 48 distinct Industrial/Ambient/Techno-Trance sounds with
+128-step phrases. Bank 1 was compared with its pre-change source and preserved.
+All complete sequence-only renders passed bounded/non-silent output checks;
+native/storage checks, WASM/worklet, SMK build and offline packaging passed.
+Application: 97808 bytes; package identity is in build/smk/package-report.json.
+Chromium genre loading, replacement warnings and playback passed. Hosted assets
+were staged locally. Fixed slow opening remains; longer patch closing times
+let the swarm evolve between gates. Hardware listening remains untested.
+
+## Four factory/user banks (2026-12-10)
+
+Implemented 64 factory sounds and 64 user slots, shared PATCH controls and
+engine-specific browser/device persistence. User payload is compact and validated
+before application; user loading preserves sequence/transport. Factory loads retain
+their existing sequence behavior with an explicit confirmation warning. Hardware
+storage uses grouped A/B replacement and ownership checks; browser IndexedDB writes
+are acknowledged only after transaction commit. Device setup backs up before explicit
+initialization when the namespace is not blank.
+
+Validated native runtime plus all64 factory loads and all64 user round-trips,
+invalid payload/stale acknowledgement/failed save handling, sequence preservation,
+storage interruption/ownership tests, WASM build and worklet tests. Root browser
+validation in Chromium passed all3 instruments: edit parameter, save User4 Patch16,
+reload, load exact value, with no page errors in isolated browser contexts.
+SMK compilation and offline packaging passed. Current local package identities and
+hashes are recorded in build/smk/package-report.json. No hardware flashing or
+physical persistence/manual sound audition was performed. Next: owner auditions
+new presets and verifies save/reboot/load on hardware.
+
+
 ## Implemented
 
 The desktop Void Seed algorithm guided the twelve-oscillator swarm, drift rates,
@@ -23,7 +55,7 @@ removal.
 - One swarm is retuned by the keyboard; velocity does not set its level.
 - Sequence: one 128-step note lane, fixed 1/16 division and 50% gate. No recording,
   per-step parameter locks, probability, scale/chord mapping or arpeggiator yet.
-- Sixteen compiled-in factory presets (four with sequences), browsed with PATCH;
+- 64 compiled-in factory presets (52 with sequences), browsed with PATCH;
   see CONTROLS.md. Animate-style screen, Shift overlay, Overload page, splash and
   visualizer. Host-measured held-drone peaks are about −20 to −33 dBFS,
   matching the existing conservative gain; not measured on hardware.

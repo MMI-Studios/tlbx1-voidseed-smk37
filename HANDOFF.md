@@ -1,5 +1,58 @@
 # Void firmware handoff — 2026-12-01
 
+## Firmware release automation (2026-12-13)
+
+Added release branch PR builds and tag-matched GitHub Release uploads.
+Local SMK builds and offline packaging passed. Workflow YAML and portable
+hashes checked locally. Configure SMK37_V016_URL and verify the first hosted
+run. No releases published or hardware flashed.
+Restored Void-Seed read-error protection on both A/B selections. Native
+fault injection passed for all pre-erase reads. The SMK build and offline
+packaging passed (void-update.bin SHA-256
+39f7c7487844f913ed0b38fb34d16ced1c290897450ec3af50d90fffa3d7d515).
+Physical save/reboot/load remains unverified.
+
+## Genre factory banks (2026-12-10)
+
+Bank 1 is unchanged. Banks 2–4 now contain 48 distinct Industrial (E minor),
+Ambient (D dorian), and Techno/Trance (A minor) sounds and 128-step sequences.
+Matching family slots use shared tempos/keys. No storage format, DSP, or
+transport changes. Bank labels expose genres; browser confirmation distinguishes
+sequence-bearing factory loads from sound-only loads. See docs/FACTORY_BANKS.md.
+
+Native catalog/storage tests, WASM build and worklet checks passed. Full-cycle
+sequence-only renders confirm non-silent, bounded output for every new patch,
+without Hold or played keys. Per-patch level/closing retuning produced Industrial
+peaks 924–2985 Q15, Techno/Trance 698–3368 and softer Ambient 242–1117 over
+one complete pattern. Fixed four-second opening is unchanged; longer closing
+times sustain the evolving swarm between gates. These numeric checks do not establish musical quality or hardware
+performance. SMK build and offline packaging passed (application 97808 bytes;
+portable SHA-256 bd8aa0d5519f2dd6926fe90563ab4262e6fbd345d3aa1423603bba7776c4e717).
+Genre-bank browser loading/playback passed in isolated Chromium; hosted assets
+were verified and staged locally. Hardware audition remains pending.
+No flashing, Git actions or deployment performed.
+
+## Four factory/user banks (2026-12-10)
+
+Implemented 64 factory sounds and 64 user slots, shared PATCH controls and
+engine-specific browser/device persistence. User payload is compact and validated
+before application; user loading preserves sequence/transport. Factory loads retain
+their existing sequence behavior with an explicit confirmation warning. Hardware
+storage uses grouped A/B replacement and ownership checks; browser IndexedDB writes
+are acknowledged only after transaction commit. Device setup backs up before explicit
+initialization when the namespace is not blank.
+
+Validated native runtime plus all64 factory loads and all64 user round-trips,
+invalid payload/stale acknowledgement/failed save handling, sequence preservation,
+storage interruption/ownership tests, WASM build and worklet tests. Root browser
+validation in Chromium passed all3 instruments: edit parameter, save User4 Patch16,
+reload, load exact value, with no page errors in isolated browser contexts.
+SMK compilation and offline packaging passed. Current local package identities and
+hashes are recorded in build/smk/package-report.json. No hardware flashing or
+physical persistence/manual sound audition was performed. Next: owner auditions
+new presets and verifies save/reboot/load on hardware.
+
+
 ## Independent repository initialized (2026-12-04)
 
 Owner requested independent Void Seed/FMMI repositories like Animate. Initialized

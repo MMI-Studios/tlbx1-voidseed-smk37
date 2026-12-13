@@ -21,3 +21,7 @@ p.command(['button',0,1,0]);p.command(['button',3,1,0]);p.command(['button',3,0,
 const legacy={...initial,version:1,settings:initial.settings.slice(0,4)};delete legacy.fx;p.command(['load',legacy]);assert.deepEqual(save().fx,[0,0,0,0,104,0,0]);assert.equal(save().settings[4],127);
 const preserved=save();p.command(['load',{...preserved,fx:[999,0,0,0,104,0,0]}]);assert.equal(messages.at(-1).type,'error');assert.deepEqual(save(),preserved);
 console.log('WASM worklet: audio, bank navigation, validated project round-trip, rejected import preservation and repeated randomization passed');
+
+
+const {checkPatchStorage}=await import('./patch_worklet_check.mjs');
+checkPatchStorage(p,messages);

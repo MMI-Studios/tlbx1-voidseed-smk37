@@ -63,35 +63,39 @@ Startup uses Home: Pad 1 sound, 5 modulation, 7 mixer, 8 sequence, 9 presets,
 10 Global, 11 masks, 13 FX, 16 visualizer. Other Home pads are inactive. Play, Shift and Hold light their
 physical buttons; enabled step pads stay lit across views, matching Animate.
 REC, SCALE, CHORD, Shift + PATCH and unshifted ARP/REPEAT are not implemented. Browser export
-v2 saves sound, steps, tempo, Hold/Open state, masks, FX and master; hardware saving is not
-implemented. Import validates the complete file before replacing the project.
+v2 saves sound, steps, tempo, Hold/Open state, masks, FX and master. Hardware user
+banks save sounds separately from sequences. Import validates the complete file
+before replacing the project.
 
-## Presets
+## Patch banks and saving
 
-**PATCH** (or Home Pad 9) opens the factory preset browser without changing the
-sound. Left/Right or K1 selects; Pad 1 (or PATCH again) asks to load and Pad 2
-returns Home. On the confirmation screen **Pad 1 or PARA loads** and **Pad 2 or
-Left cancels**. Home shows the last loaded preset's name.
+PATCH (or Home Pad 9) opens the selected bank without changing sound. Pad 1
+loads, Pad 2 returns Home, Pad 3 saves, and Pad 4 selects a bank. On the bank
+screen, Pads 1–4 select Factory 1–4 and Pads 9–12 select User 1–4. Each bank has
+16 patches. Left/Right or K1 moves within that bank and stops at its first/last
+patch. Pad 1 or PARA confirms a load/save; Pad 2 or Left cancels.
 
-Loading replaces all sound values and the FX row; a sounding swarm glides to
-the new values rather than restarting. Presets marked **SEQ** (LOAD PRESET + SEQ?)
-also replace the 128-step lane, their pattern repeating across the loop, and set
-the tempo. Gates, Hold/Open Void, transport, randomization mask and master are
-not changed. Sequenced steps gate only half a step and opening takes about four
-seconds, so SEQ presets are best heard with Hold or Open Void on, where the
-sequence retunes a sustained swarm. There is no device saving yet; use browser
-project export to keep edits.
+Factory banks are read-only: Save from a factory bank opens user-bank selection.
+Choose a user bank, choose a destination patch, then press Pad 3 and confirm.
+Factory Bank 1 preserves the original sixteen sounds. Bank 2 is Industrial in
+E minor, Bank 3 Ambient in D dorian, and Bank 4 Techno/Trance in A minor.
+Every patch in Banks 2–4 includes a distinct 128-step sequence; matching bank
+and patch numbers share tempo/key with the other instrument firmwares.
+Factory loads warn before replacing sequence/tempo and do not start playback.
+See [Factory banks](FACTORY_BANKS.md) for the catalog.
 
-| # | Preset | | # | Preset |
-|---|---|---|---|---|
-| 1 | INIT VOID (startup sound) | | 9 | CATHEDRAL |
-| 2 | DEEP SPACE | | 10 | DARK MATTER |
-| 3 | SHIMMER | | 11 | RADIO GHOSTS |
-| 4 | RUST BELT | | 12 | FROZEN LAKE |
-| 5 | BEE SWARM | | 13 | SLOW TIDE (SEQ, 60 BPM) |
-| 6 | SUB DRONE | | 14 | PULSE WALK (SEQ, 100 BPM) |
-| 7 | STORM FRONT | | 15 | ORBIT (SEQ, 72 BPM) |
-| 8 | GLASS ORGAN | | 16 | MACHINE HUM (SEQ, 132 BPM) |
+User patches store sound parameters, all seven FX settings and randomization
+masks. FMMI additionally stores mono/poly mode and voice limit. User sound loading
+preserves sequencer notes, tempo, transport, master level and performance gates.
+Storage failure or an empty/corrupt patch leaves the current sound unchanged.
+A save is reported successful only after storage commits.
+
+Browser user banks use engine-specific IndexedDB and remain separate from device
+banks. Export project still saves the complete browser project, including its
+sequence. Device storage is isolated by firmware; switching firmware does not
+share user patches between engines. If an existing device region is not blank,
+use [Device storage setup](../web/provision.html) to back it up and explicitly
+initialize this firmware's storage. Normal Save never silently erases foreign data.
 
 ## Screen, Shift shortcuts and visualizer
 

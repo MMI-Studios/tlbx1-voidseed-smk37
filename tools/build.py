@@ -5,12 +5,12 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 DONOR = ROOT / 'vendor/melodee'
 DUAL_CORE = os.environ.get('AF_DUAL_CORE', '1')
 assert DUAL_CORE in ('0', '1'), 'AF_DUAL_CORE must be 0 or 1'
-SOURCES = ['engine', 'effects', 'runtime', 'display', 'presets', 'visual', 'splash']
-EXPORTS = '''af_init af_render af_output af_button af_pad af_key af_encoder af_fader
+SOURCES = ['engine', 'effects', 'runtime', 'display', 'presets', 'visual', 'splash', 'patch']
+EXPORTS = '''af_patch_pending af_patch_request_id af_patch_slot af_patch_bytes af_patch_buffer af_patch_complete af_patch_slots_bank af_patch_slots af_patch_load af_patch_save af_patch_select af_patch_selection af_patch_current af_patch_dirty af_patch_status af_patch_occupied af_patch_reset af_init af_render af_output af_button af_pad af_key af_encoder af_fader
  af_wheel af_midi af_release af_draw af_pad_lights af_button_lights af_control_get
  ac_display_data ac_display_count ac_display_stride ac_display_font
  vf_get vf_set vf_step vf_set_step vf_setting vf_set_setting vf_fx_get vf_fx_set
- af_visual_data af_visual_bins'''.split()
+ af_visual_data af_visual_bins af_splash_render af_splash_pads vf_preset_count vf_preset_name vf_preset_load vf_preset_loaded'''.split()
 
 def run(*cmd):
     subprocess.run([str(x) for x in cmd], check=True, cwd=ROOT)
@@ -33,6 +33,14 @@ def main():
                 '-I'+str(DONOR/'firmware/hal'), '-I'+str(DONOR/'firmware/loader'),
                 DONOR/'tests'/(name+'_test.c'), '-o', target)
             run(target)
+        storage = out / ('storage-test.exe' if os.name == 'nt' else 'storage-test')
+        run(os.environ.get('CC', 'cc'), '-std=c11', '-O2', '-I'+str(ROOT/'src'),
+            ROOT/'src/storage.c', ROOT/'tests/storage_banks_test.c', '-o', storage)
+        run(storage)
+        protocol = out / ('storage-protocol-test.exe' if os.name == 'nt' else 'storage-protocol-test')
+        run(os.environ.get('CC', 'cc'), '-std=c11', '-O2', '-I'+str(ROOT/'src'),
+            ROOT/'src/storage.c', ROOT/'tests/storage_protocol_test.c', '-o', protocol)
+        run(protocol)
         return
     if args.target == 'wasm':
         env = os.environ.copy()
@@ -82,7 +90,7 @@ def main():
               *['-I'+str(x) for x in [ROOT/'src', b.FW/'src', gen, DONOR/'web/audio/include']]]
     objects = []
     for name, source in [('crt0',b.FW/'smk37_crt0.S'),('vec',b.FW/'hal/fm1_vec.S'),
-                         ('board',ROOT/'src/hardware_entry.c'),
+                         ('board',ROOT/'src/hardware_entry.c'),('storage',ROOT/'src/storage.c'),
                          *[(s,ROOT/'src'/(s+'.c')) for s in SOURCES]]:
         obj = out/(name+'.o')
         b.tc('cc', *flags, '-c', source, '-o', obj)
@@ -98,6 +106,9 @@ def main():
     for name in ['ve_render','ve_channel_worker','fm1_core1_main','vf_fx_process','af_render_q15','smk37_audio_irq','smk37_scanner_irq','smk37_usb_body']:
         if not sym('_dsp_start') <= sym(name) < sym('_dsp_end'):
             raise RuntimeError('Hot path outside SRAM: '+name)
+    from smk_storage_audit import audit_ram
+    audit = audit_ram(symbols, b.tc('common/bin/objdump', '-d', '-j', '.ram_text', elf))
+    (out/'storage-audit.json').write_text(json.dumps(audit, indent=2)+'\n')
     sections=[('.boot',b.APP_XIP),('.text',sym('_text_load')),('.ram_text',sym('_rt_load')),
               ('.dsp_text',sym('_dsp_load')),('.dsp_tables',sym('_dt_load')),('.data',sym('_data_load'))]
     image=bytearray()
@@ -114,6 +125,7 @@ def main():
     (out/'void-candidate.bin').write_bytes(image)
     report=dict(product='SMK-37_983',version='Void 0.1',bytes=len(image),
         sha256=hashlib.sha256(image).hexdigest(),hardware_tested=False,installable=False,
+        device_patch_persistence=True, device_project_persistence=False, user_patch_banks=4, user_patch_slots=64,
         bss_end=hex(sym('_bss_end')),pool_end=hex(sym('_pool_end')),
         resource_bytes=sym('_resource_end')-sym('_resource_start'))
     (out/'manifest.json').write_text(json.dumps(report,indent=2)+'\n')

@@ -5,7 +5,7 @@
 #include <stdint.h>
 #define MELODEE_SMK_HARDWARE 1
 #include "melodee_smk_options.h"
-#define FELUCCA_FLASH 0
+#define FELUCCA_FLASH 1
 #define SMK37_ENABLE_TRS 0
 #define FELUCCA_UAC 1 /* dedicated SMK timer for MIDI and audio service */
 #include "smk37_unit.h"
@@ -126,9 +126,11 @@ static void af_board_draw(void){
 /* TIMER5 owns USB polling; never enter the SIE again from the editor loop. */
 static uint32_t ota_now_ms(void){return fm1_ticks()/24000u;}
 static void ota_idle(void){fm1_wdt_feed();}
+static int af_store_sysex(const uint8_t*,unsigned);
 static void af_usb_service(void){
  static const uint8_t q[]={0,0x32,0x45,0,0,0,0x40,0x7f};const uint8_t*p;uint32_t n;
  if(!ota_frame_get(&p,&n))return;
+ if(af_store_sysex(p,n))return;
  if(n==sizeof q&&!memcmp(p,q,n)){ota_frame_done();ota_wire_send(smk37_update_identity_wire,sizeof smk37_update_identity_wire);return;}ota_frame_done();
 }
 
@@ -138,6 +140,9 @@ static int32_t smk37_dma[HALF_FRAMES * 4u] __attribute__((aligned(4),section(".p
 
 #if FELUCCA_FLASH
 static void audio_silence(void){memset(smk37_dma,0,sizeof smk37_dma);}
+#endif
+#if FELUCCA_FLASH
+#include "storage_hw.h"
 #endif
 static volatile uint32_t smk37_rendered, smk37_late, smk37_scan_frames;
 static volatile uint32_t smk37_audio_irqs;
@@ -304,6 +309,9 @@ void smk37_audio_irq(void)
         fm1_irq_off();begin=fm1_ticks();scan_begin=af_scan_ticks;irq_begin=scan_begin+af_usb_ticks;scan_irqs_begin=af_scan_irqs;fm1_irq_on();
         unsigned half = smk37_audio_free_half(), b, i;
         int32_t *out = smk37_dma + half * HALF_FRAMES * 2u;
+#if FELUCCA_FLASH
+        if(af_storage_busy){memset(out,0,HALF_FRAMES*2u*sizeof *out);smk37_audio_ack_half();++smk37_rendered;return;}
+#endif
         smk37_multicore_checkpoint();
         smk37_audio_budget_begin();
         smk37_consume_keys();af_board_midi();
@@ -491,6 +499,7 @@ void smk37_cstart(const uint32_t *boot_parameters)
     smk37_boot_state.stage = SMK37_BOOT_RUNNING;
 #if FELUCCA_FLASH
     /* Probe/read only after interrupts are initialized. No erase or format on boot. */
+    af_store_probe();
     
 #endif
     for (;;) {
@@ -507,6 +516,9 @@ void smk37_cstart(const uint32_t *boot_parameters)
         (void)ua_off_apply(fm1_ms);
 #endif
         af_usb_service();
+#if FELUCCA_FLASH
+        af_store_service();
+#endif
 #if SMK37_ENABLE_USB_UPDATE
         if(usb.ota_req){usb.ota_req=0;smk37_enter_usb_update();}
 #endif
