@@ -1,5 +1,24 @@
 # Installing the Void candidate
 
+## Candidate 2026-12-16: BUILD 3, USB MIDI to the computer
+
+USB-MIDI moves from endpoint 1 to bulk endpoint 4 (0x84 / 0x04), the layout M-VAVE's
+stock firmware uses: on endpoint 1 nothing the keyboard sent ever reached the
+computer (see
+[animate-firmware/docs/USB_MIDI_OUT_INVESTIGATION.md](../../animate-firmware/docs/USB_MIDI_OUT_INVESTIGATION.md)).
+Same `usb.c` change as SynDRM BUILD 8, which passed the owner's hardware check (MIDI into
+a DAW, Connect and check, saved-data backup and restore, with USB audio on). USB audio
+stays on endpoints 2 and 3; bcdDevice 3.07. The RAM updater is unchanged
+(`smk37-loader.bin` `4280ccc7…`). This updater page also accepts a keyboard running
+SynDRM now. About → BUILD 3. Reproducible; all tests pass. Not yet tested on hardware.
+
+| File | SHA-256 |
+| --- | --- |
+| `void-candidate.bin` (97,776 bytes) | `739328bd8d04b18056ca6ac980c22bc646d60b8dd1738c78c512fa03b8b3d8e6` |
+| `void-update.bin` | `536399ee8b3fd0d5ae877656147dd2a211492c63ef1838d93684eb57a72041df` |
+| `Void-SMK-37-Pro_983.fwsc` | `2e78538c078501870b1adfcbb2ca903338e4109e93e80255733365ec17883606` |
+| `Void-SMK-37_983.fwsc` | `6840bb34b0a989247a7a138495c5085bf6f55567d414df95fbe680ee97e9fb77` |
+
 ## Candidate 2026-12-09e: About page "BUILD 1" and website
 
 About page: build number on its own line below the version (BUILD 1), website

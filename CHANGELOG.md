@@ -1,8 +1,17 @@
 # Changelog
 
-User-visible changes for the standalone Void Seed firmware for SMK-37 Pro.
-Consolidated from the implementation and project records on 2026-12-09; no
-unrecorded release dates are assigned. SMK-37_983 is the update identity.
+User-visible changes for the standalone Void Seed firmware for SMK-37 Pro. Consolidated from the implementation and project records on 2026-12-09; no unrecorded release dates are assigned. SMK-37_983 is the update identity.
+
+## [0.1.2] - 2026-12-11
+
+### Fixes
+
+- Migrated USB MIDI streaming to endpoint 4 to restore outbound MIDI messages and device identity communication.
+- Retained USB audio functionality and the existing device updater implementation.
+- Extended MIDI discovery and updater port filtering to recognize keyboards running SynDRM.
+- Updated browser asset versioning to prevent cached updater modules from interfering with device discovery.
+- Expanded loader regression coverage for cross-firmware compatibility.
+- Advanced the firmware build identifier to BUILD 3 and updated installation documentation and package references.
 
 ## [0.1.1] - 2026-12-11
 
