@@ -4,12 +4,13 @@ User-visible changes for the standalone Void Seed firmware for SMK-37 Pro. Conso
 
 ## [Unreleased]
 
-- The browser updater now stops if another updater conflicts with the selected keyboard. During the switch to update mode, it checks that the selected output disconnects, other keyboards stay connected and only one matching updater appears. Before installation, it rechecks the device identity and requires both MIDI ports to remain connected with matching IDs.
+- **Connect and check** now explains when it clears a verified connection and how to enable installation again with **Start device updater**.
 
 ## [0.1.2] - 2026-12-11
 
 ### Fixes
 
+- The browser updater now stops if another updater conflicts with the selected keyboard. During the switch to update mode, it checks that the selected output disconnects, other keyboards stay connected and only one matching updater appears. Before installation, it rechecks the device identity and requires both MIDI ports to remain connected with matching IDs.
 - Migrated USB MIDI streaming to endpoint 4 to restore outbound MIDI messages and device identity communication.
 - Retained USB audio functionality and the existing device updater implementation.
 - Extended MIDI discovery and updater port filtering to recognize keyboards running SynDRM.

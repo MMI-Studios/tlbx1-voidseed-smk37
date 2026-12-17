@@ -5,8 +5,13 @@ const port={name:'Melodee',state:'connected',async open(){opened++;},async close
 function midi(outs,ins=[]){
  return Object.assign(new EventTarget(),{sysexEnabled:true,outputs:new Map(outs.map(p=>[p.id,p])),inputs:new Map(ins.map(p=>[p.id,p]))});
 }
+function notifyPort(bus,port,state){
+ port.state=state;
+ bus.dispatchEvent(Object.assign(new Event('statechange'),{port}));
+}
 function transition(access,selected,name=selected.name.replace(/^\d+- /,'').replace(/ In$/,'')+' Update'){
- selected.state='disconnected';
+ selected.type='output';
+ notifyPort(access,selected,'disconnected');
  access.outputs.delete(selected.id);
  const link={closed:false,async close(){this.closed=true;}};
  for(const type of ['input','output']){
@@ -36,7 +41,7 @@ console.log('PASS explicit selected-port entry, confirmation, wrong-port rejecti
 // Default route: automatic output choice, already-running updater, ambiguity and absence.
 import {startDeviceUpdater,sameLoader} from '../web/loader-entry.js';
 {
- const mk=(name,state='connected')=>({id:name,name,state,async open(){},async close(){},sent:[],send(x){this.sent.push(x);}});
+ const mk=(name,state='connected')=>({type:"output",id:name,name,state,async open(){},async close(){},sent:[],send(x){this.sent.push(x);}});
  let waits=[];
  class P{constructor(access){this.access=access;}async waitForAny(filter,ms){waits.push(ms);assert(!filter({model:'SMK-37',version:982}));return filter({model:'ota-SMK-37',version:982})?{link:ms===30000?transition(this.access,[...this.access.outputs.values()].find(p=>p.sent.length)):null,id:{model:'ota-SMK-37',version:982,text:'ota-SMK-37_982'}}:null;}}
  const acc=midi;
@@ -69,7 +74,17 @@ import {startDeviceUpdater,sameLoader} from '../web/loader-entry.js';
  other.state='disconnected';
  await go(acc([target,other]),{outputId:target.id});
  assert.equal(target.sent.length,1);
- for(const scenario of ['still connected','peer left','wrong family','transient loader','wrong link']){
+ for(const name of ['SMK-37 Midi','2- SMK-37 Pro','SMK-37 Elite Midi']){
+  const stock=mk(name);
+  const bus=acc([stock]);
+  class Stock{async waitForAny(){
+   return {link:transition(bus,stock,'TLBX-1 Void-Seed SMK37 Update'),id:{model:'ota-SMK-37',version:983,text:'ota-SMK-37_983'}};
+  }}
+  const found=await startDeviceUpdater(bus,Stock,()=>{},{confirmed:true});
+  assert.equal(found.link.output.name,'TLBX-1 Void-Seed SMK37 Update');
+  assert.equal(stock.sent.length,1);
+ }
+ for(const scenario of ['still connected','peer left','wrong family','transient loader','wrong link','loader dropped','peer dropped','selected returned']){
   const first=mk('2- TLBX-1 FMMI SMK37 In'),peer=mk('TLBX-1 FMMI SMK37');
   const bus=acc([first,peer]);
   let link;
@@ -77,6 +92,16 @@ import {startDeviceUpdater,sameLoader} from '../web/loader-entry.js';
    if(scenario==='transient loader')transition(bus,mk('Melodee'));
    if(scenario==='peer left')bus.outputs.delete(peer.id);
    link=transition(bus,scenario==='still connected'?peer:first,scenario==='wrong family'?'Melodee Update':undefined);
+   // Restore the final snapshot so only the event observer can detect the interruption.
+   if(scenario==='loader dropped'||scenario==='peer dropped'){
+    const p=scenario==='loader dropped'?link.input:peer;
+    notifyPort(bus,p,'disconnected');
+    notifyPort(bus,p,'connected');
+   }
+   if(scenario==='selected returned'){
+    notifyPort(bus,first,'connected');
+    notifyPort(bus,first,'disconnected');
+   }
    if(scenario==='wrong link')link.input={...link.input,id:'different'};
    return {link,id:{model:'ota-SMK-37',version:984,text:'ota-SMK-37_984'}};
   }}
