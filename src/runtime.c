@@ -183,7 +183,7 @@ void af_draw(void){if(af_patch_draw(view,playing))return;
    else if(g==2){if(i==0)ui_row(i,label,hold?"ON":"OFF",0,0,0);else if(i==2)ui_row(i,label,"CHAOS/ENT",0,0,0);else if(i==3)value_row(i,label,(int)loaded+1,1);else if(i==4)ui_row(i,label,open?"ON":"OFF",0,0,0);else value_row(i,label,(int)worker[i-5],hw_valid);}
    else if(g==3){if(i==0)value_row(i,label,(int)midi_channel+1,1);else if(i==1)ui_row(i,label,midi_clock?"MIDI IN":"INT",0,0,0);else ui_row(i,label,midi_transport?"ON":"OFF",0,0,0);}
    else value_row(i,label,(int)overload[i],hw_valid&&overload[6]);}
-  if(g==4){static const char*about[11]={"TLBX-1 VOID-SEED","VERSION 0.1","BUILD 2","ID SMK-37_983","BY MMI STUDIOS","RICHARD BAKOS","BASED ON MELODEE","LEO KUROSHITA","SMK: CHANCETHEMAKER","LICENSE GPL-3.0","TLBX.MMISTUDIOS.IO"};for(unsigned k=0;k<11;k++)ui_text(8,UI_ROW0+k*14,228,k==0?UI_ORANGE:k<4?UI_INK:UI_MUTED,about[k]);}
+  if(g==4){static const char*about[11]={"TLBX-1 VOID-SEED","VERSION 0.1","BUILD 3","ID SMK-37_983","BY MMI STUDIOS","RICHARD BAKOS","BASED ON MELODEE","LEO KUROSHITA","SMK: CHANCETHEMAKER","LICENSE GPL-3.0","TLBX.MMISTUDIOS.IO"};for(unsigned k=0;k<11;k++)ui_text(8,UI_ROW0+k*14,228,k==0?UI_ORANGE:k<4?UI_INK:UI_MUTED,about[k]);}
   ui_text(8,UI_LEGEND,144,UI_MUTED,globals[g]);ui_dots(166,UI_LEGEND,6,g);}
  ui_rect(0,UI_FOOT-5,240,1,UI_SLATE);
  if(view==V_HOME&&!overlay)ui_text(8,UI_FOOT,228,dirty?UI_ORANGE:playing?UI_PURPLE:UI_MUTED,dirty?(playing?"PLAY - EDITED":"STOP - EDITED"):playing?"PLAY - PRESET CLEAN":"STOP - PRESET CLEAN");
