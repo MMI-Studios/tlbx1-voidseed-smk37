@@ -62,7 +62,8 @@ function visibleLoader(access){
  const outputs=ports('outputs'),inputs=ports('inputs');
  if(outputs.length>1||inputs.length>1)
   throw Error('Several device updaters are visible: '+[...outputs,...inputs].map(p=>p.name).join(', ')+'. Connect only the intended keyboard.');
- return outputs[0]||inputs[0];
+ const port=outputs[0]||inputs[0];
+ return port&&{name:port.name,input:inputs[0],output:outputs[0]};
 }
 function assertNoLoader(access){
  const loader=visibleLoader(access);
@@ -86,6 +87,18 @@ export async function startDeviceUpdater(access,Updater,log,{confirmed=false,out
   log('The device updater is already running; checking it. No firmware data has been sent.');
   const dev=await new Updater(access,log).waitForAny(isLoader,10000);
   if(!dev)throw Error('The device updater port is visible but did not reply. No programming started. Save this log.');
+  try{
+   const current=visibleLoader(access);
+   const matches=['input','output'].every(kind=>{
+    const port=dev.link[kind];
+    return port?.state==='connected'&&current?.[kind]===port&&(!loader[kind]||loader[kind]===port);
+   });
+   if(!matches||smkOutputs(access).length)
+    throw Error('The updater connection changed. Connect only the intended keyboard and retry. No programming started.');
+  }catch(error){
+   await dev.link.close();
+   throw error;
+  }
   log(`Verified ${dev.id.text}. Ready for Install / resume; no programming started.`);
   return dev;
  }

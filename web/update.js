@@ -2,7 +2,7 @@
 import {parsePackage,installSmk} from '../vendor/melodee/web/installer/smk37-update.js';
 import {Updater} from '../vendor/melodee/web/installer/fm1ota.js?v=names4';
 import {discoverSmk} from './discovery.js?v=names4';
-import {startDeviceUpdater,smkOutputs,sameLoader} from './loader-entry.js?v=ports4';
+import {startDeviceUpdater,smkOutputs,sameLoader} from './loader-entry.js?v=ports5';
 const $=id=>document.getElementById(id);let release,pkg,access,checked=false,busy=false;
 const log=s=>{$('status').textContent+=`\n${s}`;};
 function controls(){ $('file').disabled=busy||!release;$('check').disabled=busy||!pkg;$('confirm').disabled=busy;$('install').disabled=busy||!pkg||!checked||!$('confirm').checked;$('ports').disabled=busy||!release;$('output').disabled=busy||!access;$('loader').disabled=busy||!pkg||!release||!$('confirm').checked; }

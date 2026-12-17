@@ -4,6 +4,7 @@ User-visible changes for the standalone Void Seed firmware for SMK-37 Pro. Conso
 
 ## [Unreleased]
 
+- When resuming an update, the browser rechecks the MIDI ports after the keyboard replies. It stops if another SMK appears or an original updater port changes.
 - **Connect and check** now explains when it clears a verified connection and how to enable installation again with **Start device updater**.
 
 ## [0.1.2] - 2026-12-11
