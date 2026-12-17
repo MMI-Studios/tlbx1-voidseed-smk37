@@ -2,6 +2,10 @@
 
 User-visible changes for the standalone Void Seed firmware for SMK-37 Pro. Consolidated from the implementation and project records on 2026-12-09; no unrecorded release dates are assigned. SMK-37_983 is the update identity.
 
+## [Unreleased]
+
+- The browser updater now stops if another updater conflicts with the selected keyboard. During the switch to update mode, it checks that the selected output disconnects, other keyboards stay connected and only one matching updater appears. Before installation, it rechecks the device identity and requires both MIDI ports to remain connected with matching IDs.
+
 ## [0.1.2] - 2026-12-11
 
 ### Fixes

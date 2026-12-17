@@ -5,7 +5,7 @@
 USB-MIDI moves from endpoint 1 to bulk endpoint 4 (0x84 / 0x04), the layout M-VAVE's
 stock firmware uses: on endpoint 1 nothing the keyboard sent ever reached the
 computer (see
-[animate-firmware/docs/USB_MIDI_OUT_INVESTIGATION.md](../../animate-firmware/docs/USB_MIDI_OUT_INVESTIGATION.md)).
+[Animate USB MIDI investigation](https://github.com/MMI-Studios/tlbx1-animate-smk37/blob/9dffe1b176f1a22e2e00da14377b0fd5c2a80dfe/docs/USB_MIDI_OUT_INVESTIGATION.md)).
 Same `usb.c` change as SynDRM BUILD 8, which passed the owner's hardware check (MIDI into
 a DAW, Connect and check, saved-data backup and restore, with USB audio on). USB audio
 stays on endpoints 2 and 3; bcdDevice 3.07. The RAM updater is unchanged
