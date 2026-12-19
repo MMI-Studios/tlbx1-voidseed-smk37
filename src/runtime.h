@@ -33,6 +33,8 @@ float vf_get(unsigned);
 int vf_set(unsigned,float);
 unsigned vf_step(unsigned);
 int vf_set_step(unsigned,unsigned);
+int device_valid(unsigned,unsigned);
+void device_reset(void);
 unsigned vf_setting(unsigned);
 int vf_set_setting(unsigned,unsigned);
 unsigned vf_preset_count(void);

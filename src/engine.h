@@ -9,7 +9,8 @@ enum {VE_FREQ,VE_CHAOS,VE_ENTROPY,VE_FEEDBACK,VE_DIFFUSION,VE_MOD_RATE,
  VE_LEVEL,VE_PAN,VE_WIDTH,VE_DECAY,VE_CUTOFF,VE_RESONANCE,VE_DRIVE,VE_ORDER,VE_COUNT};
 typedef struct {
  float param[VE_COUNT],smooth[VE_COUNT];
- uint32_t phase[12],lfo[12],chaos,write;
+ uint32_t phase[24],lfo[24],chaos,write;
+ unsigned oscillators;
  float delay[2][VE_DELAY],svf[2],ladder[2][4],gain,glide;
  unsigned gate;
 } ve_engine;

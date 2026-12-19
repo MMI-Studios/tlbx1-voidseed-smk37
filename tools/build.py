@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Compile Void's native tests, WebAssembly simulator or SMK application. No flashing."""
 import argparse, hashlib, importlib.util, json, os, pathlib, re, subprocess, sys
+from firmware_version import LABEL, VERSION_FLAG
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DONOR = ROOT / 'vendor/melodee'
 DUAL_CORE = os.environ.get('AF_DUAL_CORE', '1')
 assert DUAL_CORE in ('0', '1'), 'AF_DUAL_CORE must be 0 or 1'
 SOURCES = ['engine', 'effects', 'runtime', 'display', 'presets', 'visual', 'splash', 'patch']
-EXPORTS = '''af_patch_pending af_patch_request_id af_patch_slot af_patch_bytes af_patch_buffer af_patch_complete af_patch_slots_bank af_patch_slots af_patch_load af_patch_save af_patch_select af_patch_selection af_patch_current af_patch_dirty af_patch_status af_patch_occupied af_patch_reset af_init af_render af_output af_button af_pad af_key af_encoder af_fader
+EXPORTS = '''device_valid device_reset af_patch_pending af_patch_request_id af_patch_slot af_patch_bytes af_patch_buffer af_patch_complete af_patch_slots_bank af_patch_slots af_patch_load af_patch_save af_patch_select af_patch_selection af_patch_current af_patch_dirty af_patch_status af_patch_occupied af_patch_reset af_init af_render af_output af_button af_pad af_key af_encoder af_fader
  af_wheel af_midi af_release af_draw af_pad_lights af_button_lights af_control_get
  ac_display_data ac_display_count ac_display_stride ac_display_font
  vf_get vf_set vf_step vf_set_step vf_setting vf_set_setting vf_fx_get vf_fx_set
@@ -24,7 +25,7 @@ def main():
     sources = [ROOT / 'src' / (s + '.c') for s in SOURCES]
     if args.target == 'test':
         exe = out / ('void-test.exe' if os.name == 'nt' else 'void-test')
-        run(os.environ.get('CC', 'cc'), '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
+        run(os.environ.get('CC', 'cc'), VERSION_FLAG, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
             '-I'+str(ROOT/'src'), *sources, ROOT/'tests/runtime_test.c', '-o', exe)
         run(exe)
         for name, extra in [('smk37_flash_profile', []), ('smk37_update', ['-DTEST_PUBLIC=1'])]:
@@ -45,7 +46,7 @@ def main():
     if args.target == 'wasm':
         env = os.environ.copy()
         env['ZIG_GLOBAL_CACHE_DIR'] = str(out/'zig-cache')
-        subprocess.run([str(x) for x in [os.environ.get('ZIG', 'zig'), 'cc', '-target',
+        subprocess.run([str(x) for x in [os.environ.get('ZIG', 'zig'), 'cc', VERSION_FLAG, '-target',
             'wasm32-freestanding', '-O2', '-nostdlib', '-fno-builtin', '-Wl,--no-entry',
             '-Wl,-z,stack-size=0x10000', '-Wl,--initial-memory=0x100000', '-Wl,--max-memory=0x100000',
             '-I'+str(DONOR/'web/audio/include'),
@@ -70,8 +71,8 @@ def main():
 #define SMK37_UNIT_HEAD_CRC 0x3a04ad23u
 #define SMK37_UNIT_SAMPLE_CRCS {0,0,0}
 #define SMK37_UPDATE_PRODUCT "SMK-37_983"
-#define SMK37_UPDATE_VERSION "Void 0.1"
-#define SMK37_RELEASE_VERSION "Void 0.1"
+#define SMK37_UPDATE_VERSION "''' + LABEL + '''"
+#define SMK37_RELEASE_VERSION "''' + LABEL + '''"
 #define USB_STRINGS_OVERRIDE "smk37_usb_strings.h"
 ''')
     # USB string descriptors (manufacturer / product / audio / updater names), as Animate.
@@ -85,7 +86,7 @@ def main():
         + '#if MELODEE_USB_AUDIO\n' + usb_string('STR3', usb_product + ' Out') + usb_string('STR4', usb_product + ' In') + '#endif\n')
     build_loader(out, gen, 'SMK-37_983')
     flags = [('-O2' if f == '-Os' else f) for f in b.CFLAGS]
-    flags += ['-DMELODEE_DUAL_CORE='+DUAL_CORE, '-DMELODEE_CACHE_RAM=0', '-DSMK37_ENABLE_USB_AUDIO=1',
+    flags += [VERSION_FLAG, '-DMELODEE_DUAL_CORE='+DUAL_CORE, '-DMELODEE_CACHE_RAM=0', '-DSMK37_ENABLE_USB_AUDIO=1',
               '-DFM1_IRQ_TARGET=1', '-DAF_HARDWARE=1', '-fdata-sections',
               *['-I'+str(x) for x in [ROOT/'src', b.FW/'src', gen, DONOR/'web/audio/include']]]
     objects = []
@@ -103,7 +104,7 @@ def main():
         m = re.search(r'^([0-9a-f]+) .*\s'+re.escape(name)+r'$',symbols,re.M)
         if not m: raise RuntimeError('Missing symbol '+name)
         return int(m[1],16)
-    for name in ['ve_render','ve_channel_worker','fm1_core1_main','vf_fx_process','af_render_q15','smk37_audio_irq','smk37_scanner_irq','smk37_usb_body']:
+    for name in ['ve_render','gr_process','gr_spawn','g8_process','ve_channel_worker','fm1_core1_main','vf_fx_process','af_render_q15','smk37_audio_irq','smk37_scanner_irq','smk37_usb_body']:
         if not sym('_dsp_start') <= sym(name) < sym('_dsp_end'):
             raise RuntimeError('Hot path outside SRAM: '+name)
     from smk_storage_audit import audit_ram
@@ -123,7 +124,7 @@ def main():
     image.extend(b'\xff'*(-len(image)%4))
     if len(image)>0x8dfbc or sym('_start')!=b.APP_XIP: raise RuntimeError('Invalid flash bounds')
     (out/'void-candidate.bin').write_bytes(image)
-    report=dict(product='SMK-37_983',version='Void 0.1',bytes=len(image),
+    report=dict(product='SMK-37_983',version=LABEL,bytes=len(image),
         sha256=hashlib.sha256(image).hexdigest(),hardware_tested=False,installable=False,
         device_patch_persistence=True, device_project_persistence=False, user_patch_banks=4, user_patch_slots=64,
         bss_end=hex(sym('_bss_end')),pool_end=hex(sym('_pool_end')),
