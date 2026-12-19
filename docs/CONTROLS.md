@@ -1,5 +1,28 @@
 # Void hardware controls
 
+## Devices
+
+Press FX to return to the original effects. Left and Right cycle between
+Effects, G8, Granulator and Grain Bus. Device edits are live during playback.
+
+| Page | Controls |
+|---|---|
+| GLOBE → Audio | K2 oscillators (4–24 by fours, default 12), K3 grain budget (8, 12, 16 or 24, default 12), K4 G8 position (PRE or POST FX) |
+| G8 (Shift + FX) | K1 enable, K2 gate steps per sixteenth (1, 2, 4, 8, 16), K3 smoothing (0–100 ms), K4 select step, K5 amplitude (0–15), K6 page |
+| G8 pads | Toggle the selected page’s 16 steps. Shift + arrows also changes page. K4 selects a step without toggling it. |
+| Granulator | K1 enable, K2 dry/wet, K3 rate (1–64 Hz), K4 size (8–450 ms), K5 pitch (±36 semitones), K6 contour, K7 spray, K8 freeze |
+| Grain Bus | K1 timing jitter, K2 size variation, K3 stereo width, K4 feedback, K5 read position (0 is newest), K6 reverse |
+
+Void-Seed captures about 372 ms of mono swarm audio and returns stereo grains.
+Freeze holds that buffer. When recalled on an empty buffer, it captures the
+first loop of new sound. Bypassing the Granulator clears the capture.
+Full wet keeps feeding the buffer. Reducing the budget lets active grains finish.
+G8 gates the blend before FX in PRE, or the complete mix in POST. Delay
+and reverb continue internally while POST is closed. Both devices start
+bypassed on older sounds. Device settings apply to the whole swarm. The grain budget is global.
+
+## Sound controls
+
 PARA opens sound controls, preserving the selected bank; FX opens effects. Left/Right switches banks. K1–K8
 correspond to the eight displayed rows; the second bank has six controls.
 Hold Shift while turning a sound knob for smaller increments.
@@ -16,7 +39,7 @@ Hold Shift while turning a sound knob for smaller increments.
 | K8 | Pan, −50 left / 0 centre / +50 right | Inactive |
 
 Cutoff maps linearly from 20 to 20,000 Hz. Mod rate retains the desktop control's
-effect on the swarm filter; the twelve oscillator drift rates remain fixed.
+effect on the swarm filter. Each oscillator has a fixed independent drift rate.
 Opening approaches its target over a four-second time constant; close decay is
 also a time constant, not a hard end time.
 
@@ -28,7 +51,7 @@ Pitch wheel controls **chaos** (center = 50%); modulation wheel controls
 
 - Shift + REPEAT toggles **Hold**. Play a note, release it,
   and the swarm continues evolving until Hold is disabled.
-- GLOBE opens the Global pages (see below): Audio K1 master, Timing K1 tempo, Engine K1 Hold and K5 Open Void.
+- GLOBE opens the Global pages (see below): Audio K1 master, K3 grains and K4 G8 position, Timing K1 tempo, Engine K1 Hold and K5 Open Void.
 - GLOBE again returns to the previous view; Shift + GLOBE returns Home. Other Global rows are read-only; rate/depth remain fixed.
 - Hold and Open Void are independent gates: turn both off to close a drone.
 - Keys retune the single swarm to the last pressed note; they do not create
@@ -61,9 +84,9 @@ with Shift held; it does not close a held drone.
 
 Startup uses Home: Pad 1 sound, 5 modulation, 7 mixer, 8 sequence, 9 presets,
 10 Global, 11 masks, 13 FX, 16 visualizer. Other Home pads are inactive. Play, Shift and Hold light their
-physical buttons; enabled step pads stay lit across views, matching Animate.
+physical buttons; G8 shows its selected page on the pads.
 REC, SCALE, CHORD, Shift + PATCH and unshifted ARP/REPEAT are not implemented. Browser export
-v2 saves sound, steps, tempo, Hold/Open state, masks, FX and master. Hardware user
+v3 saves sound, steps, tempo, Hold/Open state, masks, FX, master, devices and grain budget. Hardware user
 banks save sounds separately from sequences. Import validates the complete file
 before replacing the project.
 
@@ -116,8 +139,11 @@ vectorscope. It shows the final stereo output after effects and master.
 
 GLOBE toggles Global/previous view. Arrows select Audio, Timing, Engine, MIDI, About and
 Overload (Left once from Audio reaches Overload, twice About, three times MIDI):
-- Audio: K1 master (0–127, 127 unity); synth rate, AUDIO % CPU, active swarm and
-  LATE BUFFERS.
+- Audio K1 controls master volume (0–127, 127 unity). K2 selects 4, 8, 12,
+  16, 20 or 24 oscillators in one swarm. It starts at 12, stays set across
+  patch changes and is saved in browser projects. Each group adds a sine,
+  saw, square and triangle. Higher counts increase CPU use. Start with
+  your listening level down because the synth gain has increased.
 - Timing: K1 tempo 30–300 BPM; length/division, HELD KEYS, SHED VOICES (always
   0: no automatic voice removal) and RENDER/IRQ/OTHER microseconds per buffer.
 - Engine: K1 Hold, K5 Open Void; wheel use, loaded preset number and CPU1

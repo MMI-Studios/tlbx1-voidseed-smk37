@@ -1,5 +1,27 @@
 # Void firmware handoff — 2026-12-01
 
+## Audio (2026-12-18)
+
+Audio K2 selects 4–24 oscillators. Pre-saturation gain doubled. All 64 presets passed at each count in WASM. Check loudness and CPU at 24 on hardware.
+Native, storage, WASM device checks and SMK build passed. Packaging pending.
+
+## Vectorscope (2026-12-18)
+
+The display now uses up to 16× automatic vectorscope zoom.
+Native display checks and WASM and SMK builds passed. Verify quiet and
+loud patches on the keyboard next. Updater packages have not been refreshed.
+
+## Void-Seed devices (2026-12-17)
+
+Added Granulator and G8 with active-grain processing, patch and browser
+project recall and Tape-Deck updater recognition. Native, storage, WASM,
+live budget changes, legacy patch loading, simulated MIDI, SMK build and
+offline packaging passed. The image uses 102,820 bytes and leaves 68,512
+audio resource bytes. The owner reported a manual hardware pass and
+especially liked how Granulator and G8 sound together on Void-Seed.
+Individual grain budgets, Hold, routing and patch recall were not
+reported separately.
+
 ## Firmware release automation (2026-12-13)
 
 Added release branch PR builds and tag-matched GitHub Release uploads.

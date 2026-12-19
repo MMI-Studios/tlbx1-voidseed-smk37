@@ -1,5 +1,16 @@
 # Implementation and validation
 
+## Void-Seed devices (2026-12-17)
+
+Added Granulator and G8 with active-grain processing, patch and browser
+project recall and Tape-Deck updater recognition. Native, storage, WASM,
+live budget changes, legacy patch loading, simulated MIDI, SMK build and
+offline packaging passed. The image uses 102,820 bytes and leaves 68,512
+audio resource bytes. The owner reported a manual hardware pass and
+especially liked how Granulator and G8 sound together on Void-Seed.
+Individual grain budgets, Hold, routing and patch recall were not
+reported separately.
+
 ## Genre-bank validation (2026-12-10)
 
 Banks 2–4 now hold 48 distinct Industrial/Ambient/Techno-Trance sounds with
@@ -34,7 +45,7 @@ new presets and verifies save/reboot/load on hardware.
 
 ## Implemented
 
-The desktop Void Seed algorithm guided the twelve-oscillator swarm, drift rates,
+The desktop Void Seed algorithm guided the default twelve-oscillator swarm, drift rates,
 entropy offsets, 50-second chaos cycle, swarm filter, 250 ms feedback loop,
 diffusion, width/pan, filter ordering and opening/closing behavior. The board
 adapter retains the working SMK scanner cadence, audio DMA/Q15 scaling, USB

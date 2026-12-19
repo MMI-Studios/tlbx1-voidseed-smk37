@@ -4,29 +4,35 @@
 #include "control.h"
 #define PARAMS VE_COUNT
 #define ENGINE_ID 1u
-#define PAYLOAD (16u + PARAMS*4u + 28u + 16u)
+#define DEVICE_BYTES 82u
+#define PAYLOAD (LEGACY_PAYLOAD + DEVICE_BYTES)
+#define LEGACY_PAYLOAD (16u + PARAMS*4u + 28u + 16u)
 typedef char payload_fits[(PAYLOAD<=AF_PATCH_BYTES)?1:-1];
 static unsigned char data[AF_PATCH_BYTES];
 static unsigned selection,current,pending,request_id,slot,bytes,status,occupancy[4],confirm,save_destination;
 static uint32_t read32(unsigned at){return (uint32_t)data[at]|(uint32_t)data[at+1]<<8|(uint32_t)data[at+2]<<16|(uint32_t)data[at+3]<<24;}
 static void put32(unsigned at,uint32_t v){for(unsigned j=0;j<4;j++)data[at+j]=(unsigned char)(v>>(j*8));}
-static uint32_t hash(void){uint32_t h=2166136261u;for(unsigned i=0;i<PAYLOAD-4;i++)h=(h^data[i])*16777619u;return h;}
+static uint32_t hash(unsigned n){uint32_t h=2166136261u;for(unsigned i=0;i<n-4;i++)h=(h^data[i])*16777619u;return h;}
 static float getfloat(unsigned i){union {uint32_t u;float f;} v;v.u=read32(12+i*4);return v.f;}
 static void capture(void){
  put32(0,0x31505354u);put32(4,ENGINE_ID);put32(8,PARAMS);
  for(unsigned i=0;i<PARAMS;i++){union{uint32_t u;float f;}v;v.f=vf_get(i);put32(12+i*4,v.u);}
  for(unsigned i=0;i<7;i++)put32(12+PARAMS*4+i*4,(uint32_t)vf_fx_get(i));
  put32(12+PARAMS*4+28,vf_setting(3));
- put32(PAYLOAD-4,hash());bytes=PAYLOAD;
+ for(unsigned i=0;i<DEVICE_BYTES;i++)data[LEGACY_PAYLOAD-4+i]=vf_setting(8+i);
+ put32(PAYLOAD-4,hash(PAYLOAD));bytes=PAYLOAD;
 }
 static int restore(unsigned n){
- if(n!=PAYLOAD||read32(0)!=0x31505354u||read32(4)!=ENGINE_ID||read32(8)!=PARAMS||read32(PAYLOAD-4)!=hash())return 0;
+ if((n!=LEGACY_PAYLOAD&&n!=PAYLOAD)||read32(0)!=0x31505354u||read32(4)!=ENGINE_ID||read32(8)!=PARAMS||read32(n-4)!=hash(n))return 0;
+ if(n==PAYLOAD)for(unsigned i=0;i<DEVICE_BYTES;i++)if(!device_valid(i,data[LEGACY_PAYLOAD-4+i]))return 0;
  for(unsigned i=0;i<PARAMS;i++){float v=getfloat(i);if(!(v>=ve_min[i]&&v<=ve_max[i]))return 0;}
  for(unsigned i=0;i<7;i++){int32_t v=(int32_t)read32(12+PARAMS*4+i*4);if(v<(i==5?-64:0)||v>(i==5?63:127))return 0;}
  if(read32(12+PARAMS*4+28)>=(1u<<VE_COUNT))return 0;
  
  for(unsigned i=0;i<PARAMS;i++)vf_set(i,getfloat(i));
  for(unsigned i=0;i<7;i++)vf_fx_set(i,(int32_t)read32(12+PARAMS*4+i*4));
+ device_reset();
+ if(n==PAYLOAD)for(unsigned i=0;i<DEVICE_BYTES;i++)vf_set_setting(8+i,data[LEGACY_PAYLOAD-4+i]);
  vf_set_setting(3,read32(12+PARAMS*4+28));
  return 1;
 }
@@ -58,6 +64,7 @@ int af_patch_complete(unsigned id,int success,unsigned n){
  if(op==AF_PATCH_SAVE){
   for(unsigned i=0;i<PARAMS;i++)if(vf_get(i)!=getfloat(i))clean=0;
   for(unsigned i=0;i<7;i++)if(vf_fx_get(i)!=(int32_t)read32(12+PARAMS*4+i*4))clean=0;
+  for(unsigned i=0;i<DEVICE_BYTES;i++)if(vf_setting(8+i)!=data[LEGACY_PAYLOAD-4+i])clean=0;
   if(vf_setting(3)!=read32(12+PARAMS*4+28))clean=0;
  }
  af_patch_sound_loaded(current,clean);return 1;

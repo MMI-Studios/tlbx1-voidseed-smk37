@@ -2,8 +2,19 @@
 
 User-visible changes for the standalone Void Seed firmware for SMK-37 Pro. Consolidated from the implementation and project records on 2026-12-09; no unrecorded release dates are assigned. SMK-37_983 is the update identity.
 
-## [Unreleased]
+## [0.3.0] - 2026-12-19
 
+- Added USB MIDI access to read, replace and clear individual user patches from the Library Manager.
+- Added shared SMK-37 storage and verified backup and restore in the updater. Compatible updates keep saves. Confirming an instrument switch erases the previous banks and settings. Back up each instrument before switching.
+- Raised gain by about 6 dB before output saturation. GLOBE → Audio K2 selects 4–24 oscillators with level compensation. Browser projects remember the count and older projects default to 12.
+- Added automatic vectorscope zoom up to 16× for quiet signals while preserving stereo balance and audio levels.
+- Added `npm run version:sync` for package.json, the README badge and the hosted release version. Hardware and simulator About screens, installer metadata and release assets now use the package version.
+
+## [0.2.0] - 2026-12-17
+
+- Added a live stereo Granulator and a 64-step G8 gate with editable factory rhythms. Both start bypassed. GLOBE → Audio selects 8, 12 (default), 16 or 24 grains and G8 placement before or after FX.
+- Saved device settings with user patches and browser projects. Older patches and v1/v2 projects load with devices bypassed. Older firmware cannot read newly saved patches.
+- Updated the browser updater to recognize Tape-Deck MIDI ports.
 - When resuming an update, the browser rechecks the MIDI ports after the keyboard replies. It stops if another SMK appears or an original updater port changes.
 - **Connect and check** now explains when it clears a verified connection and how to enable installation again with **Start device updater**.
 

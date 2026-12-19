@@ -2,7 +2,7 @@
 import {patchStore} from './patch-store.js?v=banks1';
 const patches=patchStore('tlbx-voidengine-patches');
 import {createHardwarePanel} from './hardware.js?v=sim2';
-const SIM={"name": "Void-Seed", "wasm": "void.wasm", "proc": "void-seed", "file": "void-seed-project.json", "v": "genres1", "master": 4};
+const SIM={"name": "Void-Seed", "wasm": "void.wasm", "proc": "void-seed", "file": "void-seed-project.json", "v": "devices1", "master": 4};
 const $=id=>document.getElementById(id);let context,node,meta,lastState;
 const status=text=>{$('status').textContent=text;};
 const send=message=>node?.port.postMessage(message);

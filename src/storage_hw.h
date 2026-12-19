@@ -7,7 +7,7 @@
 static af_storage af_store;
 static uint8_t af_store_device,af_store_claiming;
 static volatile unsigned af_storage_busy;
-#define FL_RANGE_OK(a,n) (af_store_device&&(af_store.mounted||af_store_claiming)&&(uint32_t)(n)>0&&(((uint32_t)(a)>=AF_STORE_FIRST&&(uint32_t)(a)<AF_STORE_END&&(uint32_t)(n)<=AF_STORE_END-(uint32_t)(a))||((uint32_t)(a)>=AF_STORE_MARKER&&(uint32_t)(a)<AF_STORE_MARKER+4096&&(uint32_t)(n)<=AF_STORE_MARKER+4096-(uint32_t)(a))))
+#define FL_RANGE_OK(a,n) (af_store_device&&(af_store.mounted||af_store_claiming)&&(uint32_t)(n)>0&&((af_store_claiming==2&&(n)==4096u&&((a)>=0x9d000u&&(a)<0xbd000u||(a)>=0xc2000u&&(a)<0xfe000u))||((uint32_t)(a)>=AF_STORE_FIRST&&(uint32_t)(a)<AF_STORE_END&&(uint32_t)(n)<=AF_STORE_END-(uint32_t)(a))||((uint32_t)(a)>=AF_STORE_MARKER&&(uint32_t)(a)<AF_STORE_MARKER+4096&&(uint32_t)(n)<=AF_STORE_MARKER+4096-(uint32_t)(a))))
 #include "fm1_flash.h"
 static uint32_t af_store_crc_step(uint32_t c,const uint8_t*p,unsigned n){while(n--){c^=*p++;for(unsigned k=0;k<8;k++)c=(c>>1)^((0u-(c&1))&0xedb88320u);}return c;}
 static int af_flash_read(void*u,uint32_t a,void*p,unsigned n){(void)u;if(a>0x100000||n>0x100000-a)return -1;uint8_t*d=p;while(n){unsigned k=n>256?256:n;uint32_t f=irq_save();int rc=FL_FAR(fl_read_ram)(a,d,k);irq_restore(f);if(rc)return rc;a+=k;d+=k;n-=k;fm1_wdt_feed();}return 0;}
