@@ -7,12 +7,12 @@
 static af_storage af_store;
 static uint8_t af_store_device,af_store_claiming;
 static volatile unsigned af_storage_busy;
-#define FL_RANGE_OK(a,n) (af_store_device&&(af_store.mounted||af_store_claiming)&&(uint32_t)(n)>0&&((af_store_claiming==2&&(n)==4096u&&((a)>=0x9d000u&&(a)<0xbd000u||(a)>=0xc2000u&&(a)<0xfe000u))||((uint32_t)(a)>=AF_STORE_FIRST&&(uint32_t)(a)<AF_STORE_END&&(uint32_t)(n)<=AF_STORE_END-(uint32_t)(a))||((uint32_t)(a)>=AF_STORE_MARKER&&(uint32_t)(a)<AF_STORE_MARKER+4096&&(uint32_t)(n)<=AF_STORE_MARKER+4096-(uint32_t)(a))))
+#define FL_RANGE_OK(a,n) (af_store_device&&(af_store.mounted||af_store_claiming)&&(uint32_t)(n)>0&&((af_store_claiming==2&&(n)==4096u&&((a)&4095u)==0&&((a)>=AF_STORE_FIRST&&(a)<AF_CLEAN_END||(a)>=AF_AUDIO_FIRST&&(a)<AF_STORE_MARKER))||((uint32_t)(a)>=AF_STORE_FIRST&&(uint32_t)(a)<AF_STORE_END&&(uint32_t)(n)<=AF_STORE_END-(uint32_t)(a))||((uint32_t)(a)>=AF_STORE_MARKER&&(uint32_t)(a)<AF_STORE_MARKER+4096&&(uint32_t)(n)<=AF_STORE_MARKER+4096-(uint32_t)(a))))
 #include "fm1_flash.h"
 static uint32_t af_store_crc_step(uint32_t c,const uint8_t*p,unsigned n){while(n--){c^=*p++;for(unsigned k=0;k<8;k++)c=(c>>1)^((0u-(c&1))&0xedb88320u);}return c;}
 static int af_flash_read(void*u,uint32_t a,void*p,unsigned n){(void)u;if(a>0x100000||n>0x100000-a)return -1;uint8_t*d=p;while(n){unsigned k=n>256?256:n;uint32_t f=irq_save();int rc=FL_FAR(fl_read_ram)(a,d,k);irq_restore(f);if(rc)return rc;a+=k;d+=k;n-=k;fm1_wdt_feed();}return 0;}
 static int af_flash_erase(void*u,uint32_t a){(void)u;if(!FL_RANGE_OK(a,4096)||a%4096)return -1;uint32_t took;fm1_wdt_feed();return fl_erase4k(a,&took);}
-static int af_flash_program(void*u,uint32_t a,const void*p,unsigned n){(void)u;if(!FL_RANGE_OK(a,n))return -1;fm1_wdt_feed();return fl_write(a,p,n);}
+static int af_flash_program(void*u,uint32_t a,const void*p,unsigned n){(void)u;if(n>256u||!FL_RANGE_OK(a,n))return -1;fm1_wdt_feed();return fl_write(a,p,n);}
 static void af_store_masks(void){for(unsigned bank=0;bank<4;bank++)af_patch_slots_bank(bank,af_storage_patch_slots(&af_store,bank));}
 static void af_store_probe(void){uint8_t trim[556],block[256];uint32_t f=irq_save(),id=FL_FAR(fl_jedec_ram)();irq_restore(f);af_store=(af_storage){0,af_flash_read,af_flash_erase,af_flash_program,0,0};
  if(!smk37_flash_supported_id(id)||af_flash_read(0,0xc1000,trim,sizeof trim)||!smk37_trim_keys_valid(trim,sizeof trim))return;

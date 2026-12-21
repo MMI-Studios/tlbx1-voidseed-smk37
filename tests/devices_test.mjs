@@ -38,7 +38,21 @@ const render=()=>{
  return peak;
 };
 e.af_key(57,1);
-for(const n of [24,8,12,16]){assert(e.vf_set_setting(7,n));assert(render()>0);}
+for(const n of [24,8,12,16]){
+ assert(e.vf_set_setting(7,n));assert(render()>0);
+ const signal=enabled=>{
+  const synth=new Processor({processorOptions:{module}}).e;
+  synth.vf_set_setting(7,n);
+  synth.vf_set_setting(76,enabled);
+  synth.vf_set_setting(77,100);
+  synth.af_key(57,1);
+  for(let i=0;i<250;i++)synth.af_render(128);
+  return new Float32Array(synth.memory.buffer,synth.af_output(),256).slice();
+ };
+ const wet=signal(1),dry=signal(0);
+ assert(wet.some(x=>Math.abs(x)>1e-5));
+ assert(wet.some((x,i)=>Math.abs(x-dry[i])>1e-5));
+}
 e.vf_set_setting(83,1);
 for(let i=12;i<76;i++)e.vf_set_setting(i,0);
 e.vf_set_setting(8,1);e.vf_set_setting(11,0);
