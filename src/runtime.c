@@ -39,6 +39,7 @@ int device_valid(unsigned i,unsigned v){return i<68?g8_valid(i,v):gr_valid(i-68,
 void device_reset(void){devices_reset();}
 void af_init(void){budget=12;devices_reset();ve_init(&engine);vf_fx_init();for(unsigned s=0;s<2;s++)for(unsigned k=0;k<128;k++)keys[s][k]=0;for(unsigned i=0;i<128;i++)steps[i]=0;
  view=V_HOME;return_view=V_HOME;buttons=pads=global_page=0;master=127;edit_pad=16;bank=page=shift=hold=sustain=open=playing=selected=position=elapsed=seq_gate=0;tempo=120;mask=(1u<<VE_COUNT)-1;mask&=~((1u<<VE_LEVEL)|(1u<<VE_FREQ));rng=0x56eed;octave=0;preset=loaded=visual=shift_used=dirty=0;step_frames=VE_RATE*60/tempo/4;af_visual_reset();af_patch_reset();}
+void af_reset_controls(void){shift=buttons=pads=0;edit_pad=16;}
 void af_release(void){gr_reset();for(unsigned s=0;s<2;s++)for(unsigned k=0;k<128;k++)keys[s][k]=0;hold=open=sustain=seq_gate=playing=0;gate();}
 /* USB MIDI device settings (Global MIDI page; not saved, defaults at power-on):
  * send CHANNEL 1-16, MIDI CLOCK (0 internal; 1 MIDI in: one sixteenth step per 6

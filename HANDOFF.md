@@ -1,5 +1,13 @@
 # Void firmware handoff — 2026-12-01
 
+## 2026-12-19 bug fixes
+
+Use the updated local updater with the matching firmware for two-pass restore.
+Storage recovery, MIDI reconnect handling and G8 bypass changed. Local storage,
+simulated restore, WASM and SMK builds and offline packaging passed. Hardware
+checks remain open. Back up saves and export user audio separately before
+testing migration and reconnect on a spare keyboard.
+
 ## Audio (2026-12-18)
 
 Audio K2 selects 4–24 oscillators. Pre-saturation gain doubled. All 64 presets passed at each count in WASM. Check loudness and CPU at 24 on hardware.
